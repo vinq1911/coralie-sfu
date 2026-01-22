@@ -1,0 +1,18 @@
+[submodule "submodules/edgegate"]
+	path = submodules/edgegate
+	url = git@github_vinq:vinq1911/coralie-sfu-edgegate.git
+[submodule "submodules/edgepop"]
+	path = submodules/edgepop
+	url = git@github_vinq:vinq1911/coralie-sfu-edgepop.git
+[submodule "submodules/edgerelay"]
+	path = submodules/edgerelay
+	url = git@github_vinq:vinq1911/coralie-sfu-edgerelay.git
+[submodule "submodules/polycore"]
+	path = submodules/polycore
+	url = git@github_vinq:vinq1911/coralie-sfu-polycore.git
+[submodule "submodules/roomdirectory"]
+	path = submodules/roomdirectory
+	url = git@github_vinq:vinq1911/coralie-sfu-roomdirectory.git
+[submodule "submodules/streamcaster"]
+	path = submodules/streamcaster
+	url = git@github_vinq:vinq1911/coralie-sfu-streamcaster.git
