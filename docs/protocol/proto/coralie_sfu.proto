@@ -47,68 +47,80 @@ message UdpFlow {
 // RoomDirectory Service
 // Manages room ownership, epoch leases, and program stream metadata.
 service RoomDirectory {
-  // AcquireRoomLease acquires or renews a lease for room ownership.
-  rpc AcquireRoomLease(AcquireRoomLeaseRequest) returns (AcquireRoomLeaseResponse);
+  // AcquireLease acquires a lease for room ownership. Returns epoch and TTL.
+  // If room already has an active lease with a different owner, assigns new epoch.
+  // If room has an active lease with same owner, renews lease and keeps epoch.
+  rpc AcquireLease(AcquireLeaseRequest) returns (AcquireLeaseResponse);
 
-  // ReleaseRoomLease releases a room lease.
-  rpc ReleaseRoomLease(ReleaseRoomLeaseRequest) returns (ReleaseRoomLeaseResponse);
+  // RenewLease renews an existing lease for the same owner and epoch.
+  // Fails if epoch doesn't match current room epoch or owner doesn't match.
+  rpc RenewLease(RenewLeaseRequest) returns (RenewLeaseResponse);
 
-  // GetRoomInfo retrieves current room state and program metadata.
-  rpc GetRoomInfo(GetRoomInfoRequest) returns (GetRoomInfoResponse);
+  // ReleaseLease releases a room lease. Owner and epoch must match.
+  rpc ReleaseLease(ReleaseLeaseRequest) returns (ReleaseLeaseResponse);
 
-  // ListActiveRooms lists all rooms with active leases.
-  rpc ListActiveRooms(ListActiveRoomsRequest) returns (ListActiveRoomsResponse);
+  // ResolveRoom retrieves current room state (owner, epoch, expiration).
+  rpc ResolveRoom(ResolveRoomRequest) returns (ResolveRoomResponse);
+
+  // WatchRoom streams room state changes (owner, epoch, expiration).
+  // Sends initial state immediately, then streams updates on changes.
+  rpc WatchRoom(WatchRoomRequest) returns (stream WatchRoomResponse);
 }
 
-message AcquireRoomLeaseRequest {
+message AcquireLeaseRequest {
   string room_id = 1;
   string owner_id = 2;      // Identifier for the lease holder
-  int64 ttl_seconds = 3;    // Requested lease duration
+  repeated string addrs = 3; // Owner addresses (for future use)
 }
 
-message AcquireRoomLeaseResponse {
+message AcquireLeaseResponse {
   string epoch = 1;         // Assigned epoch identifier
-  int64 expires_at = 2;     // Unix timestamp when lease expires
-  bool acquired = 3;        // True if lease was acquired (vs renewed)
+  int64 ttl_ms = 2;         // Time-to-live in milliseconds
 }
 
-message ReleaseRoomLeaseRequest {
+message RenewLeaseRequest {
   string room_id = 1;
-  string epoch = 2;         // Must match current epoch
+  string owner_id = 2;      // Must match current owner
+  string epoch = 3;         // Must match current epoch
 }
 
-message ReleaseRoomLeaseResponse {
+message RenewLeaseResponse {
+  int64 ttl_ms = 1;         // New TTL in milliseconds
+  bool renewed = 2;         // True if renewal succeeded
+}
+
+message ReleaseLeaseRequest {
+  string room_id = 1;
+  string owner_id = 2;      // Must match current owner
+  string epoch = 3;         // Must match current epoch
+}
+
+message ReleaseLeaseResponse {
   bool released = 1;
 }
 
-message GetRoomInfoRequest {
+message ResolveRoomRequest {
   string room_id = 1;
 }
 
-message GetRoomInfoResponse {
+message ResolveRoomResponse {
   string room_id = 1;
-  string epoch = 2;
-  string owner_id = 3;
-  int64 expires_at = 4;
-  repeated RenditionMeta renditions = 5;
-  bool active = 6;
+  string owner_id = 2;      // Empty if no active lease
+  string epoch = 3;         // Empty if no active lease
+  int64 expires_at = 4;     // Unix timestamp (0 if no active lease)
+  bool active = 5;           // True if lease is active
 }
 
-message ListActiveRoomsRequest {
-  int32 limit = 1;          // Max number of rooms to return
-  string cursor = 2;        // Pagination cursor
-}
-
-message ListActiveRoomsResponse {
-  repeated RoomSummary rooms = 1;
-  string next_cursor = 2;
-}
-
-message RoomSummary {
+message WatchRoomRequest {
   string room_id = 1;
-  string epoch = 2;
-  string owner_id = 3;
-  int64 expires_at = 4;
+}
+
+message WatchRoomResponse {
+  string room_id = 1;
+  string owner_id = 2;      // Empty if no active lease
+  string epoch = 3;         // Empty if no active lease
+  int64 expires_at = 4;     // Unix timestamp (0 if no active lease)
+  bool active = 5;           // True if lease is active
 }
 
 // EdgeRelay Service

@@ -31,59 +31,91 @@ An **epoch** is an identifier that represents a period of room ownership. It cha
 
 ### RoomDirectory Service
 
-RoomDirectory manages room leases:
+RoomDirectory manages room leases via gRPC:
 
-- **AcquireRoomLease**: Acquire or renew a lease
-- **ReleaseRoomLease**: Release a lease
-- **GetRoomInfo**: Get current room state (including epoch)
-- **ListActiveRooms**: List all rooms with active leases
+- **AcquireLease**: Acquire or renew a lease for room ownership
+  - Parameters: `room_id`, `owner_id`, `addrs` (owner addresses)
+  - Returns: `epoch`, `ttl_ms` (time-to-live in milliseconds)
+  - Behavior: Assigns new epoch if room has no lease, expired lease, or different owner. Renews and keeps epoch if same owner.
+- **RenewLease**: Renew an existing lease for the same owner and epoch
+  - Parameters: `room_id`, `owner_id`, `epoch`
+  - Returns: `ttl_ms`, `renewed` (success flag)
+  - Behavior: Fails if owner or epoch mismatch, or lease expired
+- **ReleaseLease**: Release a room lease
+  - Parameters: `room_id`, `owner_id`, `epoch`
+  - Returns: `released` (success flag)
+  - Behavior: Fails if owner or epoch mismatch
+- **ResolveRoom**: Get current room state (owner, epoch, expiration)
+  - Parameters: `room_id`
+  - Returns: `room_id`, `owner_id`, `epoch`, `expires_at`, `active`
+- **WatchRoom**: Stream room state changes (owner, epoch, expiration)
+  - Parameters: `room_id`
+  - Returns: Stream of `WatchRoomResponse` messages
+  - Behavior: Sends initial state immediately, then streams updates on changes
 
 ### Lease Properties
 
-- **TTL**: Time-to-live (lease duration)
+- **TTL**: Time-to-live (lease duration, 3-5 seconds default)
 - **Owner ID**: Identifier for the lease holder
 - **Expiration**: Unix timestamp when lease expires
-- **Epoch**: Epoch identifier for this lease period
+- **Epoch**: Epoch identifier for this lease period (increments only on new owner acquisition)
+- **Addresses**: Owner addresses (for future use in routing)
 
 ### Lease Acquisition
 
 When a client (e.g., PolyCore) acquires a lease:
 
-1. Client calls `AcquireRoomLease` with:
+1. Client calls `AcquireLease` with:
    - `room_id`
    - `owner_id`
-   - `ttl_seconds`
+   - `addrs` (owner addresses, optional)
 
 2. RoomDirectory:
-   - If room doesn't exist: Creates room, assigns new epoch
-   - If room exists and lease expired: Assigns new epoch
-   - If room exists and lease active: Renews lease, keeps epoch (if same owner) or assigns new epoch (if different owner)
+   - If room has no lease or expired lease: Creates/updates lease, assigns new epoch
+   - If room has active lease with same owner: Renews lease, keeps same epoch
+   - If room has active lease with different owner: Assigns new epoch (ownership transfer)
 
 3. Returns:
-   - `epoch`: Assigned epoch identifier
-   - `expires_at`: Lease expiration timestamp
-   - `acquired`: Whether lease was newly acquired (vs renewed)
+   - `epoch`: Assigned epoch identifier (format: "epoch-{number}")
+   - `ttl_ms`: Time-to-live in milliseconds (typically 3000-5000ms)
+
+**Important**: Epoch increments ONLY when a new owner acquires the lease. Renewals by the same owner keep the same epoch.
 
 ### Lease Renewal
 
 To maintain ownership, owner must renew lease before expiration:
 
-1. Client calls `AcquireRoomLease` before `expires_at`
-2. RoomDirectory renews lease (extends `expires_at`)
-3. Epoch remains the same (if same owner)
+1. Client calls `RenewLease` with:
+   - `room_id`
+   - `owner_id` (must match current owner)
+   - `epoch` (must match current epoch)
+
+2. RoomDirectory:
+   - Validates owner and epoch match current lease
+   - Renews lease (extends expiration by TTL)
+   - Returns new `ttl_ms`
+
+3. If validation fails (owner/epoch mismatch or expired), returns error
+
+**Note**: `AcquireLease` can also be used for renewal (it handles both cases), but `RenewLease` provides explicit renewal semantics and fails fast on mismatches.
 
 ### Lease Release
 
 Owner can explicitly release lease:
 
-1. Client calls `ReleaseRoomLease` with:
+1. Client calls `ReleaseLease` with:
    - `room_id`
+   - `owner_id` (must match current owner)
    - `epoch` (must match current epoch)
 
 2. RoomDirectory:
-   - Validates epoch matches current epoch
-   - Releases lease
+   - Validates owner and epoch match current lease
+   - Releases lease (removes from store)
    - Room becomes available for new owner
+
+3. If validation fails, returns error
+
+**Note**: Leases also expire automatically via TTL expiry (background cleanup every 1 second).
 
 ## Routing with Epochs
 
@@ -239,10 +271,42 @@ If EdgeRelay receives flow with mismatched epoch:
 - Error returned to PolyCore
 - PolyCore must refresh epoch and retry
 
+## Implementation Details
+
+### In-Memory Lease Store
+
+RoomDirectory uses an in-memory lease store with the following properties:
+
+- **Storage**: `room_id -> {owner_id, epoch, expires_at, addrs}`
+- **TTL Expiry**: Background goroutine removes expired leases every 1 second
+- **Epoch Management**: Epoch counter per room, increments only on new owner acquisition
+- **Thread Safety**: All operations are protected by RWMutex
+- **Context Awareness**: Expiry loop respects context cancellation for clean shutdown
+
+### WatchRoom Streaming
+
+The `WatchRoom` RPC provides real-time updates on room state changes:
+
+- Sends initial state immediately upon connection
+- Streams updates whenever lease changes (acquisition, renewal, release, expiry)
+- Handles client disconnection gracefully
+- Uses non-blocking channel sends to prevent goroutine leaks
+
+### Clean Shutdown
+
+All components respect context cancellation:
+
+- Lease store expiry loop exits on `ctx.Done()`
+- gRPC server uses `GracefulStop()` with timeout
+- HTTP server uses `Shutdown()` with timeout
+- All goroutines have clear exit paths
+
 ## Best Practices
 
-1. **Renew Leases**: Renew leases before expiration
-2. **Validate Epochs**: Always validate epochs when registering flows
-3. **Handle Transitions**: Gracefully handle epoch transitions
-4. **Cleanup Stale Flows**: Invalidate stale flows promptly
-5. **Monitor Leases**: Monitor lease health and expiration
+1. **Renew Leases**: Renew leases before expiration (recommended: renew at 50% of TTL)
+2. **Use WatchRoom**: Subscribe to room changes via `WatchRoom` for real-time updates
+3. **Validate Epochs**: Always validate epochs when registering flows
+4. **Handle Transitions**: Gracefully handle epoch transitions (watch for epoch changes)
+5. **Cleanup Stale Flows**: Invalidate stale flows promptly on epoch change
+6. **Monitor Leases**: Monitor lease health and expiration
+7. **Respect Context**: All RPCs respect context cancellation for proper cleanup
