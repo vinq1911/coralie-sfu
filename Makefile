@@ -53,6 +53,10 @@ build-%: ## Build a specific service (e.g., make build-edgegate)
 run-all: ## Start all services via docker-compose
 	docker-compose up -d
 
+.PHONY: run-dev
+run-dev: ## Run all services as local processes (for development)
+	@./hack/run-dev.sh
+
 .PHONY: run-%
 run-%: ## Run a specific service locally (e.g., make run-edgegate)
 	@$(MAKE) -C submodules/$* run
