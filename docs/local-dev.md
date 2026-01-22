@@ -12,7 +12,7 @@
 - Docker and docker-compose
 - Make
 - Git (for submodules)
-- `air` (optional, for hot reload - install with `go install github.com/cosmtrek/air@latest`)
+- `air` (optional, for hot reload - install with `go install github.com/air-verse/air@latest`)
 
 ## Initial Setup
 
@@ -105,7 +105,7 @@ For faster development iteration, use `air` for automatic rebuild and restart on
 **Installation:**
 
 ```bash
-go install github.com/cosmtrek/air@latest
+go install github.com/air-verse/air@latest
 ```
 
 **Usage:**
