@@ -11,7 +11,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.0
 // - protoc             v6.33.2
-// source: docs/protocol/proto/coralie_sfu.proto
+// source: coralie_sfu.proto
 
 package sfuv1
 
@@ -306,7 +306,7 @@ var RoomDirectory_ServiceDesc = grpc.ServiceDesc{
 			ServerStreams: true,
 		},
 	},
-	Metadata: "docs/protocol/proto/coralie_sfu.proto",
+	Metadata: "coralie_sfu.proto",
 }
 
 const (
@@ -702,7 +702,7 @@ var EdgeRelay_ServiceDesc = grpc.ServiceDesc{
 			ServerStreams: true,
 		},
 	},
-	Metadata: "docs/protocol/proto/coralie_sfu.proto",
+	Metadata: "coralie_sfu.proto",
 }
 
 const (
@@ -816,5 +816,5 @@ var ProgramSource_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "docs/protocol/proto/coralie_sfu.proto",
+	Metadata: "coralie_sfu.proto",
 }

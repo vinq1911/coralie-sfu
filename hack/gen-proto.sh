@@ -42,11 +42,13 @@ mkdir -p "$OUT_DIR"
 
 # Generate Go code
 echo "Generating Go code from proto files..."
-protoc \
-    --go_out="$OUT_DIR" \
+# Change to PROTO_DIR so source_relative paths work correctly
+# This ensures output goes directly to gen/ instead of gen/docs/protocol/proto/
+(cd "$PROTO_DIR" && protoc \
+    --go_out=gen \
     --go_opt=paths=source_relative \
-    --go-grpc_out="$OUT_DIR" \
+    --go-grpc_out=gen \
     --go-grpc_opt=paths=source_relative \
-    "$PROTO_DIR"/*.proto
+    *.proto)
 
 echo "Proto generation complete. Output: $OUT_DIR"
