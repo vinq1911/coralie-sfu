@@ -36,9 +36,15 @@
    make build-all
    ```
 
-4. **Run locally with docker-compose**:
+4. **Run locally**:
    ```bash
+   # Option A: Docker Compose (all services in containers)
    make run-all
+   
+   # Option B: Local processes (easier for development)
+   make run-dev
+   # Press Ctrl+C to stop all services
+   
    # Or run individual services: make run-edgegate
    ```
 
