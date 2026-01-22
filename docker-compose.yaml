@@ -32,11 +32,18 @@ services:
     image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-polycore:${DOCKER_TAG:-0.1.0}
     ports:
       - "${POLYCORE_HTTP_PORT:-8081}:8081"
+      - "${POLYCORE_GRPC_PORT:-9092}:9092"
     environment:
       - HTTP_PORT=8081
+      - GRPC_PORT=9092
+      - ROOM_ID=${ROOM_ID:-room-1}
+      - ROOMDIRECTORY_ADDR=roomdirectory:9090
+      - OWNER_ID=${OWNER_ID:-polycore-1}
       - DEV_MODE=${DEV_MODE:-0}
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - RUN_WRITE_PID=0
+    depends_on:
+      - roomdirectory
     networks:
       - coralie-sfu
 
