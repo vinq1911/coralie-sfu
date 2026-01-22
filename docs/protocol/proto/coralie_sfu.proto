@@ -189,3 +189,23 @@ message ProgramFlowSummary {
   string flow_id = 2;
   bool active = 3;
 }
+
+// ProgramSource Service
+// Provides program stream subscription and metadata.
+service ProgramSource {
+  // SubscribeProgram subscribes to a program stream for a room.
+  // Returns ProgramKey, ladder metadata, RTP mapping, and UDP source ports.
+  rpc SubscribeProgram(SubscribeProgramRequest) returns (SubscribeProgramResponse);
+}
+
+message SubscribeProgramRequest {
+  string room_id = 1;
+  repeated int32 want_rungs = 2; // Requested rungs (e.g., [0, 1] for r0, r1)
+}
+
+message SubscribeProgramResponse {
+  ProgramKey program_key = 1;        // room_id + epoch
+  repeated RenditionMeta ladder = 2;  // Available rungs (r0, r1, ...)
+  repeated RtpMapping rtp_mappings = 3; // RTP mapping per rung
+  repeated UdpFlow udp_flows = 4;    // UDP source ports (RTP/RTCP)
+}
