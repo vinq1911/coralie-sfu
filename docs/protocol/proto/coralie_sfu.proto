@@ -137,6 +137,19 @@ service EdgeRelay {
 
   // ListProgramFlows lists all active program flows.
   rpc ListProgramFlows(ListProgramFlowsRequest) returns (ListProgramFlowsResponse);
+
+  // SubscribeProgram subscribes to a program stream for a room.
+  // Resolves room owner via RoomDirectory and subscribes to PolypCore ProgramSource.
+  rpc SubscribeProgram(SubscribeProgramRequest) returns (SubscribeProgramResponse);
+
+  // UpdateSubscription updates subscription parameters (e.g., rungs).
+  rpc UpdateSubscription(UpdateSubscriptionRequest) returns (UpdateSubscriptionResponse);
+
+  // Unsubscribe unsubscribes from a program stream.
+  rpc Unsubscribe(UnsubscribeRequest) returns (UnsubscribeResponse);
+
+  // WatchSubscription streams subscription state changes (epoch, rungs, etc.).
+  rpc WatchSubscription(WatchSubscriptionRequest) returns (stream WatchSubscriptionResponse);
 }
 
 message RegisterProgramFlowRequest {
@@ -190,14 +203,7 @@ message ProgramFlowSummary {
   bool active = 3;
 }
 
-// ProgramSource Service
-// Provides program stream subscription and metadata.
-service ProgramSource {
-  // SubscribeProgram subscribes to a program stream for a room.
-  // Returns ProgramKey, ladder metadata, RTP mapping, and UDP source ports.
-  rpc SubscribeProgram(SubscribeProgramRequest) returns (SubscribeProgramResponse);
-}
-
+// Shared subscription messages (used by both EdgeRelay and ProgramSource)
 message SubscribeProgramRequest {
   string room_id = 1;
   repeated int32 want_rungs = 2; // Requested rungs (e.g., [0, 1] for r0, r1)
@@ -205,7 +211,46 @@ message SubscribeProgramRequest {
 
 message SubscribeProgramResponse {
   ProgramKey program_key = 1;        // room_id + epoch
-  repeated RenditionMeta ladder = 2;  // Available rungs (r0, r1, ...)
+  repeated RenditionMeta ladder = 2;  // Available rungs
   repeated RtpMapping rtp_mappings = 3; // RTP mapping per rung
-  repeated UdpFlow udp_flows = 4;    // UDP source ports (RTP/RTCP)
+  repeated UdpFlow udp_flows = 4;    // UDP source ports from PolypCore
+  bool subscribed = 5;               // True if subscription succeeded (EdgeRelay only)
+}
+
+message UpdateSubscriptionRequest {
+  string room_id = 1;
+  repeated int32 want_rungs = 2; // Updated rungs
+}
+
+message UpdateSubscriptionResponse {
+  repeated RenditionMeta ladder = 1;
+  repeated RtpMapping rtp_mappings = 2;
+  bool updated = 3;
+}
+
+message UnsubscribeRequest {
+  string room_id = 1;
+}
+
+message UnsubscribeResponse {
+  bool unsubscribed = 1;
+}
+
+message WatchSubscriptionRequest {
+  string room_id = 1;
+}
+
+message WatchSubscriptionResponse {
+  ProgramKey program_key = 1;        // Current program key (epoch may change)
+  repeated RenditionMeta ladder = 2;  // Available rungs
+  bool active = 3;                    // True if subscription is active
+}
+
+// ProgramSource Service
+// Provides program stream subscription and metadata.
+service ProgramSource {
+  // SubscribeProgram subscribes to a program stream for a room.
+  // Returns ProgramKey, ladder metadata, RTP mapping, and UDP source ports.
+  // Uses the same SubscribeProgramRequest/Response messages as EdgeRelay.
+  rpc SubscribeProgram(SubscribeProgramRequest) returns (SubscribeProgramResponse);
 }
