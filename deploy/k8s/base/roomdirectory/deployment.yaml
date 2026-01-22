@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: roomdirectory
+  labels:
+    app: coralie-sfu-roomdirectory
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: coralie-sfu-roomdirectory
+  template:
+    metadata:
+      labels:
+        app: coralie-sfu-roomdirectory
+    spec:
+      containers:
+      - name: roomdirectory
+        image: reg.r.lastbot.com/coralie-sfu-roomdirectory:0.1.0
+        ports:
+        - name: http
+          containerPort: 8085
+          protocol: TCP
+        - name: grpc
+          containerPort: 9090
+          protocol: TCP
+        env:
+        - name: HTTP_PORT
+          value: "8085"
+        - name: GRPC_PORT
+          value: "9090"
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: roomdirectory-config
+              key: log-level
+        - name: DEV_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: roomdirectory-config
+              key: dev-mode
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi

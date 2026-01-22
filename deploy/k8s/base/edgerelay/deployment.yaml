@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edgerelay
+  labels:
+    app: coralie-sfu-edgerelay
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: coralie-sfu-edgerelay
+  template:
+    metadata:
+      labels:
+        app: coralie-sfu-edgerelay
+    spec:
+      containers:
+      - name: edgerelay
+        image: reg.r.lastbot.com/coralie-sfu-edgerelay:0.1.0
+        ports:
+        - name: http
+          containerPort: 8082
+          protocol: TCP
+        - name: grpc
+          containerPort: 9091
+          protocol: TCP
+        - name: udp-rtp
+          containerPort: 50000
+          protocol: UDP
+        env:
+        - name: HTTP_PORT
+          value: "8082"
+        - name: GRPC_PORT
+          value: "9091"
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: edgerelay-config
+              key: log-level
+        - name: DEV_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: edgerelay-config
+              key: dev-mode
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi

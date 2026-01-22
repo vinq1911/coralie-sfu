@@ -1,0 +1,179 @@
+// Coralie SFU Protocol Definition
+// Purpose: Defines gRPC services and message types for RoomDirectory and EdgeRelay
+// Key responsibilities:
+//   - ProgramKey, RenditionMeta, RtpMapping, UdpFlow message types
+//   - RoomDirectory service RPCs
+//   - EdgeRelay service RPCs
+// If you are an AI agent: This proto file must be kept in sync with service implementations.
+//   When adding new RPCs or fields, update both this file and the service code.
+
+syntax = "proto3";
+
+package coralie.sfu.v1;
+
+option go_package = "github.com/coralie-sfu/coralie-sfu-workdir/docs/protocol/proto;sfuv1";
+
+// ProgramKey uniquely identifies a program stream within a room.
+message ProgramKey {
+  string room_id = 1;
+  string epoch = 2;  // Epoch identifier for lease management
+  int32 rung = 3;    // Rendition rung (r0, r1, r2, ...)
+}
+
+// RenditionMeta describes a rendition ladder entry.
+message RenditionMeta {
+  int32 rung = 1;           // r0, r1, r2, ...
+  int32 width = 2;          // Video width
+  int32 height = 3;         // Video height
+  int32 bitrate = 4;        // Target bitrate (bps)
+  string codec = 5;         // e.g., "H264"
+  int32 framerate = 6;      // Frames per second
+}
+
+// RtpMapping describes RTP packet mapping for a program stream.
+message RtpMapping {
+  uint32 ssrc = 1;          // RTP SSRC
+  uint32 payload_type = 2; // RTP payload type
+  string codec = 3;        // Codec identifier
+}
+
+// UdpFlow describes a UDP flow endpoint for RTP/RTCP.
+message UdpFlow {
+  string address = 1;       // IP address
+  int32 port = 2;          // UDP port
+  string protocol = 3;     // "RTP" or "RTCP"
+}
+
+// RoomDirectory Service
+// Manages room ownership, epoch leases, and program stream metadata.
+service RoomDirectory {
+  // AcquireRoomLease acquires or renews a lease for room ownership.
+  rpc AcquireRoomLease(AcquireRoomLeaseRequest) returns (AcquireRoomLeaseResponse);
+
+  // ReleaseRoomLease releases a room lease.
+  rpc ReleaseRoomLease(ReleaseRoomLeaseRequest) returns (ReleaseRoomLeaseResponse);
+
+  // GetRoomInfo retrieves current room state and program metadata.
+  rpc GetRoomInfo(GetRoomInfoRequest) returns (GetRoomInfoResponse);
+
+  // ListActiveRooms lists all rooms with active leases.
+  rpc ListActiveRooms(ListActiveRoomsRequest) returns (ListActiveRoomsResponse);
+}
+
+message AcquireRoomLeaseRequest {
+  string room_id = 1;
+  string owner_id = 2;      // Identifier for the lease holder
+  int64 ttl_seconds = 3;    // Requested lease duration
+}
+
+message AcquireRoomLeaseResponse {
+  string epoch = 1;         // Assigned epoch identifier
+  int64 expires_at = 2;     // Unix timestamp when lease expires
+  bool acquired = 3;        // True if lease was acquired (vs renewed)
+}
+
+message ReleaseRoomLeaseRequest {
+  string room_id = 1;
+  string epoch = 2;         // Must match current epoch
+}
+
+message ReleaseRoomLeaseResponse {
+  bool released = 1;
+}
+
+message GetRoomInfoRequest {
+  string room_id = 1;
+}
+
+message GetRoomInfoResponse {
+  string room_id = 1;
+  string epoch = 2;
+  string owner_id = 3;
+  int64 expires_at = 4;
+  repeated RenditionMeta renditions = 5;
+  bool active = 6;
+}
+
+message ListActiveRoomsRequest {
+  int32 limit = 1;          // Max number of rooms to return
+  string cursor = 2;        // Pagination cursor
+}
+
+message ListActiveRoomsResponse {
+  repeated RoomSummary rooms = 1;
+  string next_cursor = 2;
+}
+
+message RoomSummary {
+  string room_id = 1;
+  string epoch = 2;
+  string owner_id = 3;
+  int64 expires_at = 4;
+}
+
+// EdgeRelay Service
+// Manages program feed replication and UDP flow routing.
+service EdgeRelay {
+  // RegisterProgramFlow registers a program stream flow for replication.
+  rpc RegisterProgramFlow(RegisterProgramFlowRequest) returns (RegisterProgramFlowResponse);
+
+  // UnregisterProgramFlow unregisters a program stream flow.
+  rpc UnregisterProgramFlow(UnregisterProgramFlowRequest) returns (UnregisterProgramFlowResponse);
+
+  // GetProgramFlow retrieves flow information for a program key.
+  rpc GetProgramFlow(GetProgramFlowRequest) returns (GetProgramFlowResponse);
+
+  // ListProgramFlows lists all active program flows.
+  rpc ListProgramFlows(ListProgramFlowsRequest) returns (ListProgramFlowsResponse);
+}
+
+message RegisterProgramFlowRequest {
+  ProgramKey program_key = 1;
+  RtpMapping rtp_mapping = 2;
+  UdpFlow source_flow = 3;  // Source UDP endpoint
+  repeated UdpFlow target_flows = 4; // Target replication endpoints
+}
+
+message RegisterProgramFlowResponse {
+  bool registered = 1;
+  string flow_id = 2;       // Unique flow identifier
+}
+
+message UnregisterProgramFlowRequest {
+  ProgramKey program_key = 1;
+  string flow_id = 2;
+}
+
+message UnregisterProgramFlowResponse {
+  bool unregistered = 1;
+}
+
+message GetProgramFlowRequest {
+  ProgramKey program_key = 1;
+}
+
+message GetProgramFlowResponse {
+  ProgramKey program_key = 1;
+  RtpMapping rtp_mapping = 2;
+  UdpFlow source_flow = 3;
+  repeated UdpFlow target_flows = 4;
+  string flow_id = 5;
+  bool active = 6;
+}
+
+message ListProgramFlowsRequest {
+  string room_id = 1;       // Optional: filter by room
+  int32 limit = 2;
+  string cursor = 3;
+}
+
+message ListProgramFlowsResponse {
+  repeated ProgramFlowSummary flows = 1;
+  string next_cursor = 2;
+}
+
+message ProgramFlowSummary {
+  ProgramKey program_key = 1;
+  string flow_id = 2;
+  bool active = 3;
+}

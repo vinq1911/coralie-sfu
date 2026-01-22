@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+images:
+  - name: reg.r.lastbot.com/coralie-sfu-edgegate
+    newTag: "dev"
+  - name: reg.r.lastbot.com/coralie-sfu-polycore
+    newTag: "dev"
+  - name: reg.r.lastbot.com/coralie-sfu-edgerelay
+    newTag: "dev"
+  - name: reg.r.lastbot.com/coralie-sfu-edgepop
+    newTag: "dev"
+  - name: reg.r.lastbot.com/coralie-sfu-streamcaster
+    newTag: "dev"
+  - name: reg.r.lastbot.com/coralie-sfu-roomdirectory
+    newTag: "dev"

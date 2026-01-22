@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: edgerelay-config
+data:
+  log-level: "info"
+  dev-mode: "0"

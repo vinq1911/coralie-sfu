@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edgepop
+  labels:
+    app: coralie-sfu-edgepop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: coralie-sfu-edgepop
+  template:
+    metadata:
+      labels:
+        app: coralie-sfu-edgepop
+    spec:
+      containers:
+      - name: edgepop
+        image: reg.r.lastbot.com/coralie-sfu-edgepop:0.1.0
+        ports:
+        - name: http
+          containerPort: 8083
+          protocol: TCP
+        env:
+        - name: HTTP_PORT
+          value: "8083"
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: edgepop-config
+              key: log-level
+        - name: DEV_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: edgepop-config
+              key: dev-mode
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi

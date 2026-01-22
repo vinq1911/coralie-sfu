@@ -1,0 +1,44 @@
+#!/bin/bash
+# Generate Go code from proto files
+# Purpose: Compiles proto files to Go code using protoc
+# If you are an AI agent: This script is best-effort; it should not fail if protoc is missing.
+
+set -e
+
+PROTO_DIR="docs/protocol/proto"
+OUT_DIR="docs/protocol/proto/gen"
+
+# Check if protoc is available
+if ! command -v protoc &> /dev/null; then
+    echo "protoc not found, skipping proto generation"
+    echo "Install protoc: https://grpc.io/docs/protoc-installation/"
+    exit 0
+fi
+
+# Check if protoc-gen-go is available
+if ! command -v protoc-gen-go &> /dev/null; then
+    echo "protoc-gen-go not found, skipping proto generation"
+    echo "Install: go install google.golang.org/protobuf/cmd/protoc-gen-go@latest"
+    exit 0
+fi
+
+# Check if protoc-gen-go-grpc is available
+if ! command -v protoc-gen-go-grpc &> /dev/null; then
+    echo "protoc-gen-go-grpc not found, skipping proto generation"
+    echo "Install: go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest"
+    exit 0
+fi
+
+# Create output directory
+mkdir -p "$OUT_DIR"
+
+# Generate Go code
+echo "Generating Go code from proto files..."
+protoc \
+    --go_out="$OUT_DIR" \
+    --go_opt=paths=source_relative \
+    --go-grpc_out="$OUT_DIR" \
+    --go-grpc_opt=paths=source_relative \
+    "$PROTO_DIR"/*.proto
+
+echo "Proto generation complete. Output: $OUT_DIR"

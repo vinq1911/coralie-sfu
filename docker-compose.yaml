@@ -1,0 +1,110 @@
+# Coralie SFU Workdir - Docker Compose Configuration
+# Purpose: Local development stack for all services
+# Key responsibilities:
+#   - Define service containers with proper networking
+#   - Map ports from environment variables
+#   - Set up shared environment variables
+# If you are an AI agent: Keep ports in sync with .env.example and service configs.
+#   When adding new services, add corresponding service definition here.
+
+version: '3.8'
+
+services:
+  edgegate:
+    build:
+      context: ./submodules/edgegate
+      dockerfile: Dockerfile
+    image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-edgegate:${DOCKER_TAG:-0.1.0}
+    ports:
+      - "${EDGEGATE_HTTP_PORT:-8080}:8080"
+    environment:
+      - HTTP_PORT=8080
+      - DEV_MODE=${DEV_MODE:-0}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - RUN_WRITE_PID=0
+    networks:
+      - coralie-sfu
+
+  polycore:
+    build:
+      context: ./submodules/polycore
+      dockerfile: Dockerfile
+    image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-polycore:${DOCKER_TAG:-0.1.0}
+    ports:
+      - "${POLYCORE_HTTP_PORT:-8081}:8081"
+    environment:
+      - HTTP_PORT=8081
+      - DEV_MODE=${DEV_MODE:-0}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - RUN_WRITE_PID=0
+    networks:
+      - coralie-sfu
+
+  edgerelay:
+    build:
+      context: ./submodules/edgerelay
+      dockerfile: Dockerfile
+    image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-edgerelay:${DOCKER_TAG:-0.1.0}
+    ports:
+      - "${EDGERELAY_HTTP_PORT:-8082}:8082"
+      - "${EDGERELAY_GRPC_PORT:-9091}:9091"
+      - "50000-50100:50000-50100/udp"  # UDP ports for RTP/RTCP
+    environment:
+      - HTTP_PORT=8082
+      - GRPC_PORT=9091
+      - DEV_MODE=${DEV_MODE:-0}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - RUN_WRITE_PID=0
+    networks:
+      - coralie-sfu
+
+  edgepop:
+    build:
+      context: ./submodules/edgepop
+      dockerfile: Dockerfile
+    image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-edgepop:${DOCKER_TAG:-0.1.0}
+    ports:
+      - "${EDGEPOP_HTTP_PORT:-8083}:8083"
+    environment:
+      - HTTP_PORT=8083
+      - DEV_MODE=${DEV_MODE:-0}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - RUN_WRITE_PID=0
+    networks:
+      - coralie-sfu
+
+  streamcaster:
+    build:
+      context: ./submodules/streamcaster
+      dockerfile: Dockerfile
+    image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-streamcaster:${DOCKER_TAG:-0.1.0}
+    ports:
+      - "${STREAMCASTER_HTTP_PORT:-8084}:8084"
+    environment:
+      - HTTP_PORT=8084
+      - DEV_MODE=${DEV_MODE:-0}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - RUN_WRITE_PID=0
+    networks:
+      - coralie-sfu
+
+  roomdirectory:
+    build:
+      context: ./submodules/roomdirectory
+      dockerfile: Dockerfile
+    image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-roomdirectory:${DOCKER_TAG:-0.1.0}
+    ports:
+      - "${ROOMDIRECTORY_HTTP_PORT:-8085}:8085"
+      - "${ROOMDIRECTORY_GRPC_PORT:-9090}:9090"
+    environment:
+      - HTTP_PORT=8085
+      - GRPC_PORT=9090
+      - DEV_MODE=${DEV_MODE:-0}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - RUN_WRITE_PID=0
+    networks:
+      - coralie-sfu
+
+networks:
+  coralie-sfu:
+    driver: bridge

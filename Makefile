@@ -1,0 +1,134 @@
+# Coralie SFU Workdir Root Makefile
+# Purpose: Orchestrates builds, runs, Docker operations, and Kubernetes deployments for all services.
+# Key responsibilities:
+#   - Load environment variables from .env or .env.example
+#   - Provide unified targets for all services
+#   - Coordinate docker-compose operations
+#   - Manage Kubernetes deployments via Kustomize
+# If you are an AI agent: This file must stay in sync with service Makefiles and docker-compose.yaml.
+#   When adding new services, update SERVICES variable and all service-specific targets.
+
+SERVICES := edgegate polycore edgerelay edgepop streamcaster roomdirectory
+VERSION := $(shell cat VERSION 2>/dev/null || echo "0.1.0")
+
+# Load .env if present, otherwise use .env.example for defaults
+-include .env
+ifndef DOCKER_REGISTRY
+  include .env.example
+endif
+
+DOCKER_REGISTRY ?= reg.r.lastbot.com
+DOCKER_TAG ?= $(VERSION)
+K8S_NAMESPACE ?= coralie-sfu
+K8S_CONTEXT ?= default
+
+.PHONY: help
+help: ## Show this help message
+	@echo "Coralie SFU Workdir - Available targets:"
+	@echo ""
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
+
+.PHONY: submodules-init
+submodules-init: ## Print git submodule add commands (placeholder URLs)
+	@echo "To initialize submodules, run these commands:"
+	@echo ""
+	@echo "git submodule add https://github.com/yourorg/coralie-sfu-edgegate.git submodules/edgegate"
+	@echo "git submodule add https://github.com/yourorg/coralie-sfu-polycore.git submodules/polycore"
+	@echo "git submodule add https://github.com/yourorg/coralie-sfu-edgerelay.git submodules/edgerelay"
+	@echo "git submodule add https://github.com/yourorg/coralie-sfu-edgepop.git submodules/edgepop"
+	@echo "git submodule add https://github.com/yourorg/coralie-sfu-streamcaster.git submodules/streamcaster"
+	@echo "git submodule add https://github.com/yourorg/coralie-sfu-roomdirectory.git submodules/roomdirectory"
+
+# Build targets
+.PHONY: build-all
+build-all: $(addprefix build-,$(SERVICES)) ## Build all services
+
+.PHONY: build-%
+build-%: ## Build a specific service (e.g., make build-edgegate)
+	@echo "Building $*..."
+	@$(MAKE) -C submodules/$* build
+
+# Run targets
+.PHONY: run-all
+run-all: ## Start all services via docker-compose
+	docker-compose up -d
+
+.PHONY: run-%
+run-%: ## Run a specific service locally (e.g., make run-edgegate)
+	@$(MAKE) -C submodules/$* run
+
+# Docker targets
+.PHONY: docker-build-all
+docker-build-all: $(addprefix docker-build-,$(SERVICES)) ## Build Docker images for all services
+
+.PHONY: docker-build-%
+docker-build-%: ## Build Docker image for a service (e.g., make docker-build-edgegate)
+	@echo "Building Docker image for $*..."
+	@$(MAKE) -C submodules/$* docker-build \
+		DOCKER_REGISTRY=$(DOCKER_REGISTRY) \
+		DOCKER_TAG=$(DOCKER_TAG)
+
+.PHONY: docker-push-all
+docker-push-all: $(addprefix docker-push-,$(SERVICES)) ## Push Docker images for all services
+
+.PHONY: docker-push-%
+docker-push-%: ## Push Docker image for a service (e.g., make docker-push-edgegate)
+	@echo "Pushing Docker image for $*..."
+	@$(MAKE) -C submodules/$* docker-push \
+		DOCKER_REGISTRY=$(DOCKER_REGISTRY) \
+		DOCKER_TAG=$(DOCKER_TAG)
+
+# Kill targets
+.PHONY: kill-all
+kill-all: $(addprefix kill-,$(SERVICES)) ## Kill all running local service instances
+
+.PHONY: kill-%
+kill-%: ## Kill a specific service (e.g., make kill-edgegate)
+	@$(MAKE) -C submodules/$* kill || true
+
+# Kubernetes targets
+.PHONY: k8s-apply-all
+k8s-apply-all: ## Apply all services to Kubernetes (base)
+	kubectl --context=$(K8S_CONTEXT) apply -k deploy/k8s/base
+
+.PHONY: k8s-apply-%
+k8s-apply-%: ## Apply a specific service to Kubernetes (base) (e.g., make k8s-apply-edgegate)
+	kubectl --context=$(K8S_CONTEXT) apply -k deploy/k8s/base/$*
+
+.PHONY: k8s-dev-apply-all
+k8s-dev-apply-all: ## Apply all services to Kubernetes (dev overlay)
+	kubectl --context=$(K8S_CONTEXT) apply -k deploy/k8s/overlays/dev
+
+.PHONY: k8s-dev-apply-%
+k8s-dev-apply-%: ## Apply a specific service to Kubernetes (dev overlay) (e.g., make k8s-dev-apply-edgegate)
+	kubectl --context=$(K8S_CONTEXT) apply -k deploy/k8s/overlays/dev -k deploy/k8s/base/$*
+
+# Utility targets
+.PHONY: fmt
+fmt: ## Format all Go code
+	@for svc in $(SERVICES); do \
+		echo "Formatting $$svc..."; \
+		$(MAKE) -C submodules/$$svc fmt || true; \
+	done
+
+.PHONY: test
+test: ## Run tests for all services
+	@for svc in $(SERVICES); do \
+		echo "Testing $$svc..."; \
+		$(MAKE) -C submodules/$$svc test || true; \
+	done
+
+.PHONY: gen
+gen: ## Generate code (proto, etc.) - best effort, won't fail if tools missing
+	@if command -v protoc >/dev/null 2>&1; then \
+		./hack/gen-proto.sh || true; \
+	else \
+		echo "protoc not found, skipping proto generation"; \
+	fi
+
+.PHONY: clean
+clean: ## Clean build artifacts
+	@for svc in $(SERVICES); do \
+		$(MAKE) -C submodules/$$svc clean || true; \
+	done
+	@rm -rf .run
