@@ -28,6 +28,7 @@
    ```bash
    cp .env.example .env
    # Edit .env with your settings
+   # Note: ROOM_ID is REQUIRED for PolyCore
    ```
 
 3. **Build all services**:
