@@ -61,6 +61,30 @@ run-dev: ## Run all services as local processes (for development)
 run-%: ## Run a specific service locally (e.g., make run-edgegate)
 	@$(MAKE) -C submodules/$* run
 
+# Dev targets (hot reload with air)
+.PHONY: dev-%
+dev-%: ## Run a specific service with hot reload (e.g., make dev-edgegate)
+	@$(MAKE) -C submodules/$* dev
+
+.PHONY: dev-all
+dev-all: ## Print instructions for running all services in dev mode
+	@echo "To run all services in dev mode, use one of these options:"
+	@echo ""
+	@echo "Option 1: Use tmux (if available)"
+	@echo "  tmux new-session -d -s coralie-sfu"
+	@for svc in $(SERVICES); do \
+		echo "  tmux new-window -t coralie-sfu -n $$svc 'make dev-$$svc'"; \
+	done
+	@echo "  tmux attach -t coralie-sfu"
+	@echo ""
+	@echo "Option 2: Run in separate terminals"
+	@for svc in $(SERVICES); do \
+		echo "  Terminal $$svc: make dev-$$svc"; \
+	done
+	@echo ""
+	@echo "Option 3: Use docker-compose for full stack"
+	@echo "  make run-all"
+
 # Docker targets
 .PHONY: docker-build-all
 docker-build-all: $(addprefix docker-build-,$(SERVICES)) ## Build Docker images for all services

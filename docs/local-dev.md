@@ -12,6 +12,7 @@
 - Docker and docker-compose
 - Make
 - Git (for submodules)
+- `air` (optional, for hot reload - install with `go install github.com/cosmtrek/air@latest`)
 
 ## Initial Setup
 
@@ -96,6 +97,57 @@ Kill a running service:
 make kill-edgegate
 # Or: cd submodules/edgegate && make kill
 ```
+
+### Hot Reload (air)
+
+For faster development iteration, use `air` for automatic rebuild and restart on file changes.
+
+**Installation:**
+
+```bash
+go install github.com/cosmtrek/air@latest
+```
+
+**Usage:**
+
+Run a single service with hot reload:
+
+```bash
+# From workdir root
+make dev-edgepop
+
+# Or from service directory
+cd submodules/edgepop
+make dev
+```
+
+**What happens:**
+
+1. `air` watches for changes to `*.go`, `go.mod`, and `go.sum` files
+2. On file change, it automatically:
+   - Rebuilds the service binary using `go build`
+   - Stops the running process
+   - Starts the new binary
+3. Press `Ctrl+C` to stop `air` cleanly
+
+**Running multiple services:**
+
+Use `make dev-all` to see instructions for running all services in dev mode:
+
+```bash
+make dev-all
+```
+
+This will print options for using tmux or separate terminals. For example, with tmux:
+
+```bash
+tmux new-session -d -s coralie-sfu
+tmux new-window -t coralie-sfu -n roomdirectory 'make dev-roomdirectory'
+tmux new-window -t coralie-sfu -n polycore 'make dev-polycore'
+tmux attach -t coralie-sfu
+```
+
+**Note:** Hot reload is for development only. Use `make run-<svc>` or `docker-compose` for production-like testing.
 
 ## Development Workflow
 
