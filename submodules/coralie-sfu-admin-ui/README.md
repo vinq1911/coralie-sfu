@@ -1,0 +1,194 @@
+# Coralie SFU Admin UI
+
+**Purpose**: Control-plane visualization for Coralie SFU cluster. Provides real-time graph visualization of service instances, relationships, and traffic flows.
+
+**Scope**: React + TypeScript + Capacitor application with D3-based cluster graph visualization.
+
+**If you are an AI agent**: UI never computes traffic metrics. UI never mutates cluster directly. All data comes from Admin API. Keep files small (~300 lines max). Use reusable helpers.
+
+## Architecture Role
+
+The Admin UI is the primary **control-plane visualization** tool for Coralie SFU. It:
+
+- Visualizes cluster topology (nodes, edges)
+- Displays traffic flow overlays (provided by Admin API)
+- Enables control intents (drain/restart/rebalance) - *future*
+- Supports native builds via Capacitor - *future*
+
+**Critical Rules**:
+- **UI never computes traffic metrics** - All traffic data comes from Admin API
+- **UI never mutates cluster directly** - All mutations go through Admin API
+- **UI never stores secrets** - Only tokens in memory (never localStorage)
+
+## Features
+
+- ✅ D3 force-directed cluster graph
+- ✅ Real-time polling (2s interval, configurable)
+- ✅ Node/edge selection and details panel
+- ✅ Traffic flow overlay (when provided by API)
+- ✅ Pluggable authentication (none/static_token/forwarded)
+- ✅ Capacitor-ready for native builds
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- npm or yarn
+
+### Installation
+
+```bash
+cd submodules/coralie-sfu-admin-ui
+npm install
+```
+
+### Development
+
+```bash
+# Start dev server (http://localhost:3000)
+npm run dev
+```
+
+### Environment Variables
+
+Create `.env.local` (or set in shell):
+
+```bash
+# Admin API base URL
+VITE_ADMIN_API_BASE=http://localhost:8090
+
+# Authentication mode (none | static_token | forwarded)
+VITE_ADMIN_AUTH_MODE=none
+
+# Static token (only if ADMIN_AUTH_MODE=static_token)
+VITE_ADMIN_STATIC_TOKEN=your-token-here
+```
+
+### Build
+
+```bash
+# Build for production
+npm run build
+
+# Preview production build
+npm run preview
+```
+
+## Authentication Modes
+
+### `none` (Default)
+
+No authentication required. Ideal for local development.
+
+```bash
+VITE_ADMIN_AUTH_MODE=none
+```
+
+### `static_token`
+
+Requires bearer token authentication.
+
+```bash
+VITE_ADMIN_AUTH_MODE=static_token
+VITE_ADMIN_STATIC_TOKEN=your-secret-token
+```
+
+**Note**: Token is stored in memory only (never localStorage).
+
+### `forwarded`
+
+Trusts forwarded headers from reverse proxy.
+
+```bash
+VITE_ADMIN_AUTH_MODE=forwarded
+```
+
+No headers needed; reverse proxy handles auth.
+
+See [`docs/control-plane/admin-auth.md`](../../docs/control-plane/admin-auth.md) for detailed authentication documentation.
+
+## Capacitor Native Builds
+
+The UI is Capacitor-ready for iOS/Android builds.
+
+### Adding Platforms (Future)
+
+```bash
+# Add iOS platform
+npm run cap:open:ios
+
+# Add Android platform
+npm run cap:open:android
+
+# Sync web assets
+npm run cap:sync
+```
+
+**Note**: Platforms are not included in this scaffold. Add them when needed.
+
+### Capacitor Configuration
+
+See `capacitor.config.ts` for configuration:
+- App ID: `com.coralie.sfu.admin`
+- App Name: `Coralie SFU Admin`
+- Web-first: Works standalone without Capacitor runtime
+
+## Project Structure
+
+```
+coralie-sfu-admin-ui/
+├── src/
+│   ├── api/           # Admin API client
+│   │   ├── client.ts  # Graph fetching
+│   │   └── auth.ts    # Auth header generation
+│   ├── graph/         # D3 graph components
+│   │   ├── types.ts   # TypeScript types
+│   │   ├── GraphView.tsx
+│   │   ├── layout.ts  # D3 force layout
+│   │   └── FlowOverlay.tsx
+│   ├── components/    # UI components
+│   │   ├── TopBar.tsx
+│   │   ├── SidePanel.tsx
+│   │   └── StatusBadge.tsx
+│   ├── utils/         # Utilities
+│   │   └── useInterval.ts
+│   ├── styles/        # CSS
+│   │   └── app.css
+│   ├── App.tsx        # Main app component
+│   ├── main.tsx       # Entry point
+│   └── env.ts         # Environment config
+├── capacitor.config.ts
+├── vite.config.ts
+└── package.json
+```
+
+## Development Guidelines
+
+### File Size
+
+Keep files under ~300 lines (soft max). Split large components into smaller pieces.
+
+### Reusable Helpers
+
+Extract common logic into utility functions. Use React hooks for shared state.
+
+### Clean Shutdown
+
+Always cleanup:
+- Abort in-flight fetch requests on unmount
+- Clear intervals/timers
+- Remove event listeners
+
+### Documentation
+
+Every file must include:
+- **Purpose**: What the file does
+- **If you are an AI agent**: Critical rules and constraints
+
+## Related Documentation
+
+- **[Admin API README](../admin-api/README.md)** - Admin API service
+- **[Admin Authentication](../../docs/control-plane/admin-auth.md)** - Authentication modes
+- **[Traffic Flow Schema](../../docs/control-plane/traffic-flow.md)** - TrafficFlow schema
+- **[Flow Identity](../../docs/control-plane/flow-identity.md)** - Flow ID generation rules

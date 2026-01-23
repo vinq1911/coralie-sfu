@@ -9,6 +9,7 @@
 #   When adding new services, update SERVICES variable and all service-specific targets.
 
 SERVICES := edgegate polycore edgerelay edgepop streamcaster roomdirectory
+ADMIN_UI_DIR := submodules/coralie-sfu-admin-ui
 VERSION := $(shell cat VERSION 2>/dev/null || echo "0.1.0")
 
 # Load .env if present, otherwise use .env.example for defaults
