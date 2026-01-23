@@ -8,9 +8,8 @@ import * as d3 from 'd3-selection';
 import * as d3Force from 'd3-force';
 import * as d3Zoom from 'd3-zoom';
 import type { Node, Edge, TrafficFlow } from './types';
-import { type SimulationNode, type SimulationLink } from './layout';
+import { type SimulationNode, type SimulationLink, seedPosition } from './layout';
 import { FlowOverlay } from './FlowOverlay';
-import { hashToPoint } from './position';
 
 interface GraphViewProps {
   nodes: Node[];
@@ -98,19 +97,60 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
     
     if (!simulation) {
       // Create new simulation
+      // Calculate service_type cluster centers for seeding new nodes
+      const serviceTypeCenters = new Map<string, { x: number; y: number; count: number }>();
+      nodes.forEach(node => {
+        const persisted = persistedPositionsRef.current.get(node.id);
+        if (persisted && persisted.x !== undefined && persisted.y !== undefined) {
+          const serviceType = node.service_type;
+          const existing = serviceTypeCenters.get(serviceType) || { x: 0, y: 0, count: 0 };
+          serviceTypeCenters.set(serviceType, {
+            x: existing.x + persisted.x,
+            y: existing.y + persisted.y,
+            count: existing.count + 1,
+          });
+        }
+      });
+      // Normalize centers
+      serviceTypeCenters.forEach((center) => {
+        if (center.count > 0) {
+          center.x /= center.count;
+          center.y /= center.count;
+        } else {
+          center.x = 0;
+          center.y = 0;
+        }
+      });
+
       const simulationNodes: SimulationNode[] = nodes.map(node => {
         const persisted = persistedPositionsRef.current.get(node.id);
-        const initialPos = persisted || hashToPoint(node.id);
-        return {
-          id: node.id,
-          data: node,
-          x: persisted?.x ?? initialPos.x,
-          y: persisted?.y ?? initialPos.y,
-          vx: persisted?.vx ?? 0,
-          vy: persisted?.vy ?? 0,
-          fx: persisted?.fx,
-          fy: persisted?.fy,
-        };
+        if (persisted && persisted.x !== undefined && persisted.y !== undefined) {
+          // Reuse persisted position
+          return {
+            id: node.id,
+            data: node,
+            x: persisted.x,
+            y: persisted.y,
+            vx: persisted.vx ?? 0,
+            vy: persisted.vy ?? 0,
+            fx: persisted.fx ?? undefined,
+            fy: persisted.fy ?? undefined,
+          };
+        } else {
+          // Seed new node near service_type cluster
+          const center = serviceTypeCenters.get(node.service_type) || { x: 0, y: 0, count: 0 };
+          const initialPos = seedPosition(node.id, node.service_type, { x: center.x, y: center.y }, 50);
+          return {
+            id: node.id,
+            data: node,
+            x: initialPos.x,
+            y: initialPos.y,
+            vx: 0,
+            vy: 0,
+            fx: undefined,
+            fy: undefined,
+          };
+        }
       });
 
       const simulationLinks: SimulationLink[] = edges.map(edge => ({
@@ -134,27 +174,65 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
       const existingNodeMap = new Map<string, SimulationNode>();
       existingNodes.forEach(n => existingNodeMap.set(n.id, n));
 
+      // Calculate service_type cluster centers for seeding new nodes
+      const serviceTypeCenters = new Map<string, { x: number; y: number; count: number }>();
+      existingNodes.forEach(node => {
+        if (node.x !== undefined && node.y !== undefined) {
+          const key = node.data.service_type;
+          const existing = serviceTypeCenters.get(key) || { x: 0, y: 0, count: 0 };
+          serviceTypeCenters.set(key, {
+            x: existing.x + node.x,
+            y: existing.y + node.y,
+            count: existing.count + 1,
+          });
+        }
+      });
+      // Normalize centers
+      serviceTypeCenters.forEach((center) => {
+        if (center.count > 0) {
+          center.x /= center.count;
+          center.y /= center.count;
+        } else {
+          center.x = 0;
+          center.y = 0;
+        }
+      });
+
       // Update or add nodes
       const updatedNodes: SimulationNode[] = nodes.map(node => {
         const existing = existingNodeMap.get(node.id);
         if (existing) {
-          // Reuse existing node, update data
+          // Reuse existing node, update data only
           existing.data = node;
           return existing;
         } else {
-          // New node: use persisted position or hash-based initial
+          // New node: use persisted position or seed near service_type cluster
           const persisted = persistedPositionsRef.current.get(node.id);
-          const initialPos = persisted || hashToPoint(node.id);
-          return {
-            id: node.id,
-            data: node,
-            x: persisted?.x ?? initialPos.x,
-            y: persisted?.y ?? initialPos.y,
-            vx: persisted?.vx ?? 0,
-            vy: persisted?.vy ?? 0,
-            fx: persisted?.fx ?? undefined,
-            fy: persisted?.fy ?? undefined,
-          };
+          if (persisted && persisted.x !== undefined && persisted.y !== undefined) {
+            return {
+              id: node.id,
+              data: node,
+              x: persisted.x,
+              y: persisted.y,
+              vx: persisted.vx ?? 0,
+              vy: persisted.vy ?? 0,
+              fx: persisted.fx ?? undefined,
+              fy: persisted.fy ?? undefined,
+            };
+          } else {
+            const center = serviceTypeCenters.get(node.service_type) || { x: 0, y: 0, count: 0 };
+            const initialPos = seedPosition(node.id, node.service_type, { x: center.x, y: center.y }, 50);
+            return {
+              id: node.id,
+              data: node,
+              x: initialPos.x,
+              y: initialPos.y,
+              vx: 0,
+              vy: 0,
+              fx: undefined,
+              fy: undefined,
+            };
+          }
         }
       });
 
