@@ -157,4 +157,5 @@ See [`docs/control-plane/service-template.md`](./service-template.md) for a temp
 - **[Traffic Taps](./traffic-taps.md)** - Packet IO boundaries for traffic sampling
 - **[Flow Identity](./flow-identity.md)** - Edge ID and Flow ID generation rules
 - **[Traffic History](./traffic-history.md)** - Historical storage model
+- **[Failure Simulation Playbook](../ops/failure-simulation.md)** - Manual failure scenario validation
 - **[Architecture](../architecture.md)** - System overview

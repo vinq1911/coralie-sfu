@@ -115,3 +115,4 @@ If `go mod tidy` fails:
 - **[Admin API README](../submodules/admin-api/README.md)** - Admin API service
 - **[Control Plane Documentation](./control-plane.md)** - Instance registry model
 - **[Presence Client](../submodules/polycore/internal/presence/)** - Presence client implementation
+- **[Failure Simulation Playbook](../ops/failure-simulation.md)** - Manual failure scenario validation
