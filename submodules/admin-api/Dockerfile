@@ -6,12 +6,19 @@ FROM golang:1.25-alpine AS builder
 
 WORKDIR /build
 
+# Copy proto gen module first (needed for replace directive)
+COPY docs/protocol/proto/gen /docs/protocol/proto/gen
+
 # Copy go mod files
-COPY go.mod go.sum ./
+COPY submodules/admin-api/go.mod submodules/admin-api/go.sum ./
+
+# Fix replace directive to use absolute path in container
+RUN sed -i 's|../../docs/protocol/proto/gen|/docs/protocol/proto/gen|g' go.mod || true
+
 RUN go mod download
 
 # Copy source
-COPY . .
+COPY submodules/admin-api .
 
 # Build
 RUN CGO_ENABLED=0 GOOS=linux go build -o /bin/admin-api ./cmd/admin-api
