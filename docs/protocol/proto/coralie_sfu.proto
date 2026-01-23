@@ -123,6 +123,114 @@ message WatchRoomResponse {
   bool active = 5;           // True if lease is active
 }
 
+// ControlDirectory Service (extends RoomDirectory)
+// Manages instance registry with TTL-based presence tracking.
+service ControlDirectory {
+  // RegisterInstance registers a service instance with presence information.
+  rpc RegisterInstance(RegisterInstanceRequest) returns (RegisterInstanceResponse);
+
+  // Heartbeat renews instance TTL and updates statistics.
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+
+  // UnregisterInstance explicitly unregisters an instance.
+  rpc UnregisterInstance(UnregisterInstanceRequest) returns (UnregisterInstanceResponse);
+
+  // ListInstances lists all registered instances (optionally filtered by service type).
+  rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse);
+
+  // WatchInstances streams instance events (upsert, delete, stale).
+  rpc WatchInstances(WatchInstancesRequest) returns (stream InstanceEvent);
+}
+
+// ServiceType enum for instance service types.
+enum ServiceType {
+  SERVICE_TYPE_UNSPECIFIED = 0;
+  SERVICE_TYPE_EDGEGATE = 1;
+  SERVICE_TYPE_POLYCORE = 2;
+  SERVICE_TYPE_EDGERELAY = 3;
+  SERVICE_TYPE_EDGEPOP = 4;
+  SERVICE_TYPE_STREAMCASTER = 5;
+  SERVICE_TYPE_ROOMDIRECTORY = 6;
+}
+
+// InstanceInfo describes a service instance.
+message InstanceInfo {
+  string instance_id = 1;              // UUID string
+  ServiceType service_type = 2;        // Service type enum
+  string version = 3;                  // Version string
+  int64 started_at_unix_ms = 4;       // Start timestamp in milliseconds
+  repeated string advertised_addrs = 5; // Advertised addresses
+  string node_id = 6;                  // Node identifier
+  map<string, string> capabilities = 7; // Capability key-value pairs
+}
+
+// InstanceStats contains runtime statistics for an instance.
+message InstanceStats {
+  double cpu_pct = 1;        // CPU usage percentage
+  uint64 mem_bytes = 2;       // Memory usage in bytes
+  uint32 rooms = 3;          // Number of rooms
+  uint32 publishers = 4;     // Number of publishers
+  uint32 viewers = 5;        // Number of viewers
+  uint64 rx_bps = 6;         // Receive bitrate (bits per second)
+  uint64 tx_bps = 7;         // Transmit bitrate (bits per second)
+}
+
+// InstanceEvent represents an instance registry event.
+message InstanceEvent {
+  enum EventType {
+    EVENT_TYPE_UNSPECIFIED = 0;
+    EVENT_TYPE_UPSERT = 1;   // Instance registered or updated
+    EVENT_TYPE_DELETE = 2;   // Instance explicitly deleted
+    EVENT_TYPE_STALE = 3;    // Instance expired (TTL)
+  }
+  EventType event_type = 1;
+  InstanceInfo instance = 2;
+  InstanceStats stats = 3;   // Present for UPSERT events
+}
+
+message RegisterInstanceRequest {
+  InstanceInfo instance = 1;
+}
+
+message RegisterInstanceResponse {
+  int64 ttl_ms = 1;  // TTL in milliseconds
+}
+
+message HeartbeatRequest {
+  string instance_id = 1;
+  InstanceStats stats = 2;
+}
+
+message HeartbeatResponse {
+  int64 ttl_ms = 1;  // New TTL in milliseconds
+}
+
+message UnregisterInstanceRequest {
+  string instance_id = 1;
+}
+
+message UnregisterInstanceResponse {
+  bool unregistered = 1;
+}
+
+message ListInstancesRequest {
+  ServiceType service_type = 1;  // Optional: filter by service type (0 = all)
+}
+
+message ListInstancesResponse {
+  repeated InstanceEntry instances = 1;
+}
+
+message InstanceEntry {
+  InstanceInfo instance = 1;
+  InstanceStats stats = 2;
+  int64 expires_at_unix_ms = 3;  // Expiration timestamp
+}
+
+message WatchInstancesRequest {
+  ServiceType service_type = 1;  // Optional: filter by service type (0 = all)
+}
+
 // EdgeRelay Service
 // Manages program feed replication and UDP flow routing.
 service EdgeRelay {

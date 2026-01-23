@@ -135,21 +135,26 @@ The Coralie SFU is a Selective Forwarding Unit designed for real-time media stre
 
 ### RoomDirectory
 
-**Role**: Epoch/owner lease arbiter (gRPC)
+**Role**: Epoch/owner lease arbiter (gRPC) and instance registry (ControlDirectory)
 
 **Responsibilities**:
 - Manages room ownership leases
 - Assigns and validates epochs
 - Tracks active rooms
 - Provides room metadata (renditions, owner, etc.)
+- **Cluster presence**: Via ControlDirectory extension, tracks service instance presence with TTL-based registry
 
 **Interfaces**:
-- gRPC: Room lease management
-- HTTP: `/healthz`, `/metrics` on `HTTP_PORT`
+- gRPC: Room lease management (RoomDirectory service)
+- gRPC: Instance registry (ControlDirectory service)
+- HTTP: `/healthz`, `/metrics`, `/api/v1/instances` on `HTTP_PORT`
 
 **Dependencies**:
 - gRPC server
-- Lease storage (in-memory or persistent)
+- Lease storage (in-memory)
+- Instance registry storage (in-memory, TTL-based)
+
+**Cluster Presence**: Cluster presence is tracked via ControlDirectory (RoomDirectory extension). Service instances register themselves with TTL-based heartbeats, enabling automatic discovery and failover detection. See [`docs/control-plane.md`](./control-plane.md) for details.
 
 ## Data Flow
 
