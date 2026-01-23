@@ -1,4 +1,10 @@
+<div align="center">
+
+![Coralie SFU Logo](assets/coralie-sfu-logo.png)
+
 # Coralie SFU Workdir
+
+</div>
 
 **Purpose**: Monorepo-style work directory for the Coralie SFU (Selective Forwarding Unit) system. Contains multiple independent service repositories as Git submodules, plus shared documentation, deployment configs, and orchestration tooling.
 
