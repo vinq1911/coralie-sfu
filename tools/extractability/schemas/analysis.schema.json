@@ -1,0 +1,163 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Extractability Analysis Schema",
+  "description": "Schema for extractability analysis JSON output",
+  "type": "object",
+  "required": ["generated_at", "git", "modules"],
+  "properties": {
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of report generation"
+    },
+    "git": {
+      "type": "object",
+      "required": ["sha", "branch"],
+      "properties": {
+        "sha": {
+          "type": "string",
+          "description": "Git commit SHA"
+        },
+        "branch": {
+          "type": "string",
+          "description": "Git branch name"
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "root", "packages"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Go module name"
+          },
+          "root": {
+            "type": "string",
+            "description": "Module root path (relative to repo root)"
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "dir",
+                "import_path",
+                "fan_in",
+                "external_deps_count",
+                "internal_imports_count",
+                "exported_idents_estimate",
+                "churn_score",
+                "risk_flags",
+                "extractability_score",
+                "notes"
+              ],
+              "properties": {
+                "dir": {
+                  "type": "string",
+                  "description": "Package directory path"
+                },
+                "import_path": {
+                  "type": "string",
+                  "description": "Go import path"
+                },
+                "fan_in": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of packages importing this package"
+                },
+                "external_deps_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Count of non-stdlib external dependencies"
+                },
+                "internal_imports_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Count of internal imports"
+                },
+                "exported_idents_estimate": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Estimated count of exported identifiers"
+                },
+                "churn_score": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of commits touching this package in last 90 days"
+                },
+                "risk_flags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Risk flags (e.g., sensitive_files)"
+                },
+                "extractability_score": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Calculated extractability score (0-100)"
+                },
+                "notes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Additional notes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "duplication_hints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["pattern", "count", "examples"],
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "Pattern name (e.g., function name, file pattern)"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of occurrences"
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Example file paths"
+          }
+        }
+      }
+    },
+    "risk_findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule", "paths"],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "description": "Risk rule name (e.g., file_pattern:*.key)"
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "File paths matching the rule"
+          }
+        }
+      }
+    }
+  }
+}

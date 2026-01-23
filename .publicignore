@@ -1,0 +1,66 @@
+# .publicignore — Patterns that must never be considered for OSS publishing
+#
+# Purpose: Aid in identifying code that can be safely extracted to OSS modules.
+# This is an allow/deny list aid, NOT a security mechanism.
+# Manual review is still required before any OSS publication.
+#
+# If you are an AI agent: Add patterns here for files/directories that contain
+# proprietary logic, secrets, or internal-only code that should not be extracted.
+
+# Secrets and keys
+id_*
+*.key
+*.pem
+*.p12
+*.p8
+*.p7b
+*.pfx
+*private*
+*.env
+.env.*
+
+# Kubernetes and deployment secrets
+kubeconfig*
+*secret*.yaml
+*secret*.yml
+secrets/
+*.kubeconfig
+
+# Configuration files with sensitive data
+config*.yaml
+config*.yml
+local.yaml
+local.yml
+*.local.*
+
+# Database credentials and migrations with sensitive data
+migrations/*secret*
+migrations/*private*
+
+# Internal-only tooling
+tools/internal/
+hack/internal/
+
+# Vendor and generated code (not useful for extraction analysis)
+vendor/
+*.generated.go
+gen/
+
+# Test fixtures with real data
+testdata/*secret*
+testdata/*private*
+
+# Documentation with internal-only information
+docs/internal/
+docs/private/
+
+# Build artifacts
+bin/
+dist/
+build/
+
+# Temporary and runtime files
+.run/
+tmp/
+*.log
+*.pid

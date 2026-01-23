@@ -1,0 +1,101 @@
+name: Extractability Report
+
+on:
+  schedule:
+    # Run weekly on Sundays at 06:00 UTC
+    - cron: '0 6 * * 0'
+  workflow_dispatch:
+    # Manual trigger
+
+jobs:
+  extractability:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0  # Full history for churn analysis
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq
+          # ripgrep is usually pre-installed, but ensure it's available
+          if ! command -v rg &> /dev/null; then
+            sudo apt-get install -y ripgrep
+          fi
+
+      - name: Run extractability analysis
+        run: |
+          chmod +x tools/extractability/*.sh
+          ./tools/extractability/run.sh .
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: extractability-reports
+          path: |
+            reports/extractability-*.json
+            reports/extractability-*.md
+          retention-days: 90
+
+      - name: Commit latest reports
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          
+          if git diff --quiet reports/latest-extractability.json reports/latest-extractability.md; then
+            echo "No changes to commit"
+          else
+            git add reports/latest-extractability.json reports/latest-extractability.md
+            git commit -m "chore(reports): update extractability report" || exit 0
+            git push
+          fi
+
+      - name: Update GitHub Issue (if configured)
+        if: env.EXTRACTABILITY_ISSUE_NUMBER != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXTRACTABILITY_ISSUE_NUMBER: ${{ vars.EXTRACTABILITY_ISSUE_NUMBER }}
+        run: |
+          if command -v gh &> /dev/null; then
+            # Extract first 200 lines of markdown report
+            REPORT_PREVIEW=$(head -200 reports/latest-extractability.md)
+            
+            COMMENT_BODY=$(cat <<EOF
+            <!-- extractability-report -->
+            ## Latest Extractability Report
+            
+            $REPORT_PREVIEW
+            
+            ...
+            
+            **Full report:** See [CI artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            **Generated:** $(date -u +'%Y-%m-%d %H:%M:%S UTC')
+            EOF
+            )
+            
+            # Find existing comment
+            COMMENT_ID=$(gh issue view "$EXTRACTABILITY_ISSUE_NUMBER" --json comments --jq '.comments[] | select(.body | contains("<!-- extractability-report -->")) | .id' | head -1)
+            
+            if [ -n "$COMMENT_ID" ]; then
+              # Update existing comment
+              gh api repos/${{ github.repository }}/issues/comments/$COMMENT_ID -X PATCH -f body="$COMMENT_BODY"
+            else
+              # Create new comment
+              gh issue comment "$EXTRACTABILITY_ISSUE_NUMBER" --body "$COMMENT_BODY"
+            fi
+          else
+            echo "gh CLI not available, skipping issue comment update"
+          fi
