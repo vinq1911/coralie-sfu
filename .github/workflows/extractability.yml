@@ -19,8 +19,36 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false  # We'll handle submodules manually after rewriting URLs
           fetch-depth: 0  # Full history for churn analysis
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Rewrite submodule URLs for CI
+        run: |
+          # Rewrite SSH alias URLs to HTTPS format for CI
+          # Convert git@github_vinq:vinq1911/... to https://github.com/vinq1911/...
+          git config --file .gitmodules --get-regexp url | while read key url; do
+            new_url=$(echo "$url" | sed 's|git@github_vinq:vinq1911/|https://github.com/vinq1911/|')
+            git config --file .gitmodules "$key" "$new_url"
+          done
+          # Sync the changes
+          git submodule sync --recursive
+
+      - name: Configure git for HTTPS authentication
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Configure git to use GITHUB_TOKEN for HTTPS authentication
+          # This allows cloning private submodules in the same org
+          git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
+          # Prevent token from appearing in logs
+          git config --global credential.helper store
+          echo "https://${GITHUB_TOKEN}@github.com" > ~/.git-credentials
+          chmod 600 ~/.git-credentials
+
+      - name: Initialize submodules
+        run: |
+          git submodule update --init --recursive
 
       - name: Set up Go
         uses: actions/setup-go@v5
