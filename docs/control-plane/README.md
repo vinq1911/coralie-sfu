@@ -103,16 +103,37 @@ Every Coralie SFU service MUST implement:
 - `make dev`: Start with hot reload (if applicable)
 - `make kill`: Terminate the service (must work even if service doesn't exit gracefully)
 
-## Traffic Overlay Future-Proofing
+## Traffic Aggregation Responsibility
 
-**Important**: Traffic flows are overlays on topology, not topology themselves. Nodes and relationships exist independently of traffic.
+**Critical Rule**: Admin API is the **only place** where traffic metrics are sampled, aggregated, and severity is computed.
 
-- Traffic metrics are sampled and aggregated server-side (Admin API)
-- Admin UI only renders `flows[]` provided by Admin API
-- UI never computes bitrate, loss, or jitter
-- UI never infers traffic from edge presence
+### Rules
 
-See [`docs/control-plane/traffic-flow.md`](./traffic-flow.md) for detailed traffic flow schema.
+- **Admin API is the only place where**:
+  - Traffic metrics are sampled (close to packet IO)
+  - Traffic metrics are aggregated (over time windows)
+  - Severity is computed (from thresholds)
+- **Admin UI**:
+  - **MUST NOT** compute bitrate, loss, or jitter
+  - **MUST NOT** infer traffic from packet counts
+  - **MUST NOT** aggregate samples across polls
+  - **MUST** only render `flows[]` provided by Admin API
+
+### Anti-Pattern Warning
+
+Computing traffic metrics in the browser leads to:
+- Inconsistent views across clients
+- Scalability problems (client-side computation)
+- Duplicated logic (metrics computed in multiple places)
+
+### If You Are an AI Agent
+
+- **Never** implement traffic math in UI code
+- **Never** infer traffic from topology
+- **Always** extend Admin API if new metrics are needed
+- **Always** update [`docs/control-plane/traffic-flow.md`](./traffic-flow.md) before extending metrics
+
+See [`docs/control-plane/traffic-flow.md`](./traffic-flow.md) for detailed traffic flow schema and sampling strategy.
 
 ## Service Compliance Checklist
 

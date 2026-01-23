@@ -169,6 +169,74 @@ These invariants ensure performance characteristics are maintained.
 - pprof checks: Monitor allocations in hot paths
 - Benchmark tests: Ensure allocation counts remain stable
 
+## Traffic Invariants
+
+These invariants ensure traffic visualization semantics are correct and prevent architectural drift.
+
+### INV-14: Traffic is an Overlay, Not Topology
+
+**Invariant**: Traffic flows are overlays on topology, not topology themselves. Nodes and relationships exist independently of traffic.
+
+**Rationale**: Topology (nodes, edges) represents service relationships. Traffic metrics are ephemeral and time-windowed.
+
+**Enforcement** (future):
+- Unit tests: Verify graph API returns nodes/edges even when flows are empty
+- Integration tests: Verify UI renders graph without flows
+- Code review: Check that topology logic does not depend on traffic presence
+
+### INV-15: All Traffic Metrics Originate Server-Side
+
+**Invariant**: All traffic metrics (bitrate, loss, jitter, etc.) must originate server-side (Admin API or services). UI must never compute or sample traffic metrics.
+
+**Rationale**: Ensures consistency, scalability, and single source of truth for metrics.
+
+**Enforcement** (future):
+- Code review: Check UI code for traffic computation (grep for bitrate, loss, jitter calculations)
+- Integration tests: Verify UI only renders flows from API
+- CI check: Grep for forbidden patterns in UI code (e.g., `bitrate =`, `loss =`)
+
+### INV-16: UI Never Aggregates Traffic Metrics
+
+**Invariant**: UI must never aggregate traffic metrics across polls or time windows. UI must only render `flows[]` provided by Admin API.
+
+**Rationale**: Aggregation must happen server-side to ensure consistency and correctness.
+
+**Enforcement** (future):
+- Code review: Check UI code for aggregation logic
+- Integration tests: Verify UI does not accumulate metrics across polls
+- CI check: Grep for aggregation patterns in UI code
+
+### INV-17: UI Never Infers Traffic from Edge Presence
+
+**Invariant**: UI must never infer traffic metrics from edge presence or topology. Traffic must be explicitly provided in `flows[]`.
+
+**Rationale**: Edges represent relationships, not traffic. Traffic may exist without edges or vice versa.
+
+**Enforcement** (future):
+- Code review: Check UI code for traffic inference from edges
+- Integration tests: Verify UI does not create flows from edges
+- CI check: Grep for patterns that infer traffic from edges
+
+### INV-18: Every TrafficFlow References an Existing Edge
+
+**Invariant**: Every `TrafficFlow` must reference an existing `RelationshipEdge` via `edge_id`. Invalid `edge_id` references must be ignored.
+
+**Rationale**: Traffic flows are overlays on edges. Invalid references indicate data inconsistency.
+
+**Enforcement** (future):
+- Unit tests: Verify Admin API validates `edge_id` references
+- Integration tests: Verify UI ignores flows with invalid `edge_id`
+- Runtime assert: Check that all flows reference valid edges
+
+### AI Rule for Traffic Invariants
+
+**If you are an AI generating or reviewing code**:
+- **Do not** add traffic computation to frontend code
+- **Do not** add sampling logic outside Admin API or services
+- **Do not** infer traffic from topology
+- **Always** update [`docs/control-plane/traffic-flow.md`](./control-plane/traffic-flow.md) before extending metrics
+- **Always** ensure traffic metrics originate server-side
+
 ## Proposed Enforcement Mechanisms
 
 ### Current State
@@ -215,3 +283,4 @@ These invariants represent **non-negotiable architectural constraints**. They mu
 - **[Architecture](architecture.md)** - System overview and routing rules
 - **[Review Checklist](review-checklist.md)** - PR review checklist
 - **[Protocol README](protocol/README.md)** - Subscription types and media intent
+- **[Traffic Flow Schema](control-plane/traffic-flow.md)** - TrafficFlow schema and aggregation rules

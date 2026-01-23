@@ -51,10 +51,14 @@
 
 **Note**: Traffic visualization will be added as overlay using `flows[]` array from the graph API. The `FlowLayer` component is currently a placeholder that renders nothing when flows are empty.
 
+**Critical**: Traffic flows are overlays on topology, not topology themselves. UI must never compute or aggregate traffic metrics. All traffic metrics must originate from Admin API.
+
 Future implementation will:
 - Animate flows along edges
 - Show bitrate/jitter/loss as visual indicators
-- Use severity colors (green/yellow/red)
+- Use severity colors (green/yellow/red) from Admin API
+
+See [`docs/control-plane/traffic-flow.md`](../../docs/control-plane/traffic-flow.md) for the TrafficFlow schema and aggregation rules.
 
 ## Development
 

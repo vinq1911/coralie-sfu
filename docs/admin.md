@@ -51,9 +51,15 @@ Returns cluster graph visualization data:
 **Response Fields**:
 - **nodes[]**: Service instance nodes from ControlDirectory
 - **edges[]**: Relationship edges (room ownership, program subscriptions, etc.)
-- **flows[]**: Traffic flow metrics overlay (not topology)
+- **flows[]**: TrafficFlow[] overlay (may be empty or omitted)
 
-**Note**: `flows[]` is an overlay for visualization purposes, not part of the topology. It represents traffic metrics that can be displayed on top of the graph edges.
+**Rules**:
+- `flows[]` may be omitted or empty
+- UI must tolerate absence of flows
+- UI must not synthesize flows
+- `flows[]` is an overlay for visualization purposes, not part of the topology
+
+See [`docs/control-plane/traffic-flow.md`](./control-plane/traffic-flow.md) for the TrafficFlow schema.
 
 ### Graph Builder Architecture
 
