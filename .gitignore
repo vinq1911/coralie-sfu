@@ -1,1 +1,54 @@
+# Environment files
 .env
+
+# Build artifacts
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Runtime files
+.run/
+*.pid
+*.log
+*.log.*
+logs/
+*.tmp
+
+# Temporary files
+tmp/
+temp/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# IDE files
+.vscode/
+.idea/
+*.sublime-*
+
+# Go specific
+vendor/
+*.mod.sum.bak
+
+# Docker
+.dockerignore.bak
+
+# Rendered diagrams (optional, can be regenerated)
+docs/diagrams/rendered/*.svg
+docs/diagrams/rendered/*.png
+!docs/diagrams/rendered/.gitkeep
+
+# Test coverage
+*.cover
+coverage/
+*.coverprofile
+
+# Air (hot reload)
+tmp/
+.air.toml.bak

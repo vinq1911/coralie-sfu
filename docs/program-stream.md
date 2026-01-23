@@ -98,7 +98,7 @@ PolyCore generates multiple rungs simultaneously:
 
 ### Architecture
 
-EdgeRelay implements a UDP-based replication backbone:
+EdgeRelay implements a UDP-based replication backbone with subscription-based program stream management:
 
 ```
 [PolyCore] --UDP RTP/RTCP--> [EdgeRelay] --UDP RTP/RTCP--> [EdgePop]
@@ -107,27 +107,52 @@ EdgeRelay implements a UDP-based replication backbone:
                                             [StreamCaster]
 ```
 
-### Flow Registration
+### Subscription-Based Flow Management
 
-1. PolyCore registers program flow with EdgeRelay via gRPC:
-   - ProgramKey (room_id, epoch, rung)
-   - RtpMapping (SSRC, payload type, codec)
-   - Source UDP flow (IP:port for RTP/RTCP)
-   - Target UDP flows (replication endpoints)
+EdgeRelay uses a subscription-based approach to manage program streams:
 
-2. EdgeRelay:
-   - Validates epoch with RoomDirectory
-   - Registers flow
-   - Begins listening on source UDP endpoint
+1. **EdgeRelay subscribes to PolyCore**:
+   - EdgeRelay resolves room owner via RoomDirectory (`ResolveRoom`)
+   - EdgeRelay calls `SubscribeProgram` on PolyCore's ProgramSource service
+   - PolyCore returns ProgramKey (with current epoch), ladder metadata, RTP mappings, and UDP source flows
+   - EdgeRelay stores subscription state and begins receiving RTP/RTCP packets
+
+2. **Flow Registration** (for explicit flow control):
+   - PolyCore can also register program flows directly via `RegisterProgramFlow`:
+     - ProgramKey (room_id, epoch, rung)
+     - RtpMapping (SSRC, payload type, codec)
+     - Source UDP flow (IP:port for RTP/RTCP)
+     - Target UDP flows (replication endpoints)
+   - EdgeRelay validates epoch with RoomDirectory
+   - EdgeRelay registers flow and begins listening on source UDP endpoint
 
 ### Packet Replication
 
 EdgeRelay replicates RTP/RTCP packets:
 
-1. Receives RTP/RTCP packet on source UDP endpoint
+1. Receives RTP/RTCP packet on source UDP endpoint (from PolyCore)
 2. Looks up flow by ProgramKey (from packet SSRC/port mapping)
-3. Validates epoch (cached, periodically refreshed)
-4. Forwards packet to all registered target UDP endpoints
+3. Validates epoch (cached, periodically refreshed via RoomDirectory)
+4. Forwards packet to all registered target UDP endpoints (EdgePop, StreamCaster, etc.)
+
+### Epoch Change Handling
+
+When room ownership changes (epoch increments):
+
+1. **EdgeRelay detects epoch change**:
+   - Periodically polls RoomDirectory (`ResolveRoom`) to check current epoch
+   - Detects when epoch differs from subscribed epoch
+   - Stops forwarding packets from old epoch immediately
+
+2. **EdgeRelay resubscribes upstream**:
+   - Calls `SubscribeProgram` on PolyCore with new epoch
+   - Receives new ProgramKey, ladder, and UDP flows
+   - Begins receiving packets from new epoch stream
+
+3. **EdgeRelay notifies downstream**:
+   - Notifies all `WatchSubscription` watchers of epoch change
+   - EdgePop receives notification and requests keyframe for new epoch
+   - Viewers transition to new epoch stream seamlessly
 
 ### UDP Port Allocation
 
@@ -250,9 +275,15 @@ PolyCore (or EdgePop) selects appropriate rung:
 1. New owner acquires lease (gets new epoch)
 2. Old program flows (old epoch) are invalidated
 3. New owner (PolyCore) generates new program stream (new epoch)
-4. New owner registers new flows with EdgeRelay (new epoch)
-5. EdgeRelay begins replicating new epoch stream
-6. Viewers transition to new epoch stream (with keyframe)
+4. EdgeRelay detects epoch change (via periodic RoomDirectory polling):
+   - Stops forwarding old epoch packets immediately
+   - Resubscribes to PolyCore ProgramSource (new epoch)
+   - Receives new ProgramKey, ladder, and UDP flows
+5. EdgeRelay notifies downstream watchers (`WatchSubscription`)
+6. EdgePop receives epoch change notification:
+   - Requests keyframe for new epoch from PolyCore
+   - Transitions viewers to new epoch stream
+7. Viewers receive keyframe and continue seamlessly
 
 ## Performance Considerations
 
