@@ -57,6 +57,7 @@ func NewApp(cfg *Config, ctx context.Context) *App {
 	var mockGen *mocktraffic.Generator
 	if cfg.MockTraffic {
 		mockGen = mocktraffic.NewGenerator(ctx, true)
+		builder.SetFlowSource(mockGen)
 		log.Printf("[%s] Mock traffic generator enabled (DEV-ONLY)", cfg.ServiceName)
 	}
 

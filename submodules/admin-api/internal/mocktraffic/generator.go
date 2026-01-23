@@ -19,6 +19,8 @@ import (
 	"math/rand"
 	"sync"
 	"time"
+
+	"github.com/coralie-sfu/coralie-sfu-admin-api/internal/graph"
 )
 
 // RelationshipEdge represents an edge in the graph.
@@ -30,16 +32,51 @@ type RelationshipEdge struct {
 	Metadata   map[string]interface{}
 }
 
+// ConvertGraphEdge converts graph.Edge to RelationshipEdge.
+func ConvertGraphEdge(edge *graph.Edge) *RelationshipEdge {
+	metadata := make(map[string]interface{})
+	if edge.Metadata != nil {
+		for k, v := range edge.Metadata {
+			metadata[k] = v
+		}
+	}
+	return &RelationshipEdge{
+		EdgeID:     edge.ID,
+		FromNodeID: edge.FromNodeID,
+		ToNodeID:   edge.ToNodeID,
+		Kind:       edge.Kind,
+		Metadata:   metadata,
+	}
+}
+
 // TrafficFlow represents traffic metrics for a flow.
+// Matches graph.TrafficFlow schema.
 type TrafficFlow struct {
-	FlowID         string  `json:"flow_id"`
-	EdgeID         string  `json:"edge_id"`
-	BitrateBps     uint64  `json:"bitrate_bps"`
-	Pps            float64 `json:"pps"`
-	LossPct        float64 `json:"loss_pct"`
-	JitterMs       float64 `json:"jitter_ms"`
-	Severity       string  `json:"severity"` // "ok", "warn", "error"
-	UpdatedAtUnixMs int64  `json:"updated_at_unix_ms"`
+	ID             string
+	EdgeID         string
+	FromInstanceID string
+	ToInstanceID   string
+	Direction      string
+	Protocol       string
+	Metrics        TrafficMetrics
+	Window         TrafficWindow
+	Severity       string // "ok", "warn", "critical"
+	Labels         map[string]interface{}
+}
+
+// TrafficMetrics contains traffic metric values.
+type TrafficMetrics struct {
+	BitrateBps    float64
+	PacketsPerSec float64
+	PacketLossPct float64
+	JitterMs      float64
+	RttMs         *float64 // optional
+}
+
+// TrafficWindow describes the aggregation window.
+type TrafficWindow struct {
+	DurationMs  int64
+	SampleCount int64
 }
 
 // flowState tracks the current state of a flow for smooth variation.
@@ -48,6 +85,7 @@ type flowState struct {
 	phase         float64 // Phase offset for sin wave
 	lastUpdate    time.Time
 	spikeUntil    *time.Time // When current spike ends (nil if no spike)
+	sampleCount   int64      // Number of samples in current window
 }
 
 // Generator generates mock traffic flows.
@@ -85,9 +123,8 @@ func NewGenerator(ctx context.Context, enabled bool) *Generator {
 	return g
 }
 
-// UpdateEdges updates the set of edges (called when graph edges change).
-// Only edges with media relationship kinds generate flows.
-func (g *Generator) UpdateEdges(edges []*RelationshipEdge) {
+// UpdateEdgesFromRelationship updates edges from RelationshipEdge slice.
+func (g *Generator) UpdateEdgesFromRelationship(edges []*RelationshipEdge) {
 	if !g.enabled {
 		return
 	}
@@ -108,27 +145,48 @@ func (g *Generator) UpdateEdges(edges []*RelationshipEdge) {
 		if mediaKinds[edge.Kind] {
 			g.edges[edge.EdgeID] = edge
 
-			// Initialize flow if new
-			flowID := generateFlowID(edge.EdgeID)
+			// Initialize flow if new (one flow per edge, protocol=rtp, direction=forward)
+			flowID := generateFlowID(edge.EdgeID, "rtp", "forward")
 			if _, exists := g.flows[flowID]; !exists {
 				// Initialize flow state with deterministic seed
 				state := &flowState{
 					baseBitrate: 1000000.0 + float64(hashToInt(edge.EdgeID)%5000000), // 1-6 Mbps base
 					phase:       float64(hashToInt(edge.EdgeID)%628) / 100.0, // 0-2π phase
 					lastUpdate:  time.Now(),
+					sampleCount: 0,
 				}
 				g.flowStates[flowID] = state
 
+				// Extract labels from edge metadata
+				labels := make(map[string]interface{})
+				if roomID, ok := edge.Metadata["room_id"].(string); ok {
+					labels["room_id"] = roomID
+				}
+				if epoch, ok := edge.Metadata["epoch"].(float64); ok {
+					labels["epoch"] = int64(epoch)
+				}
+
 				// Create initial flow
 				g.flows[flowID] = &TrafficFlow{
-					FlowID:         flowID,
+					ID:             flowID,
 					EdgeID:         edge.EdgeID,
-					BitrateBps:     0,
-					Pps:            0.0,
-					LossPct:        0.0,
-					JitterMs:       0.0,
-					Severity:       "ok",
-					UpdatedAtUnixMs: time.Now().UnixMilli(),
+					FromInstanceID: edge.FromNodeID,
+					ToInstanceID:   edge.ToNodeID,
+					Direction:      "forward",
+					Protocol:       "rtp",
+					Metrics: TrafficMetrics{
+						BitrateBps:    0,
+						PacketsPerSec: 0,
+						PacketLossPct: 0,
+						JitterMs:      0,
+						RttMs:         nil, // RTP doesn't have RTT
+					},
+					Window: TrafficWindow{
+						DurationMs:  2000, // 2s window
+						SampleCount: 0,
+					},
+					Severity: "ok",
+					Labels:   labels,
 				}
 			}
 		}
@@ -143,8 +201,23 @@ func (g *Generator) UpdateEdges(edges []*RelationshipEdge) {
 	}
 }
 
-// GetFlows returns the current snapshot of flows.
-func (g *Generator) GetFlows() []*TrafficFlow {
+// UpdateEdges updates edges from graph.Edge slice (implements graph.FlowSource).
+func (g *Generator) UpdateEdges(edges []*graph.Edge) {
+	if !g.enabled {
+		return
+	}
+
+	// Convert graph.Edge to RelationshipEdge
+	relationshipEdges := make([]*RelationshipEdge, 0, len(edges))
+	for _, edge := range edges {
+		relationshipEdges = append(relationshipEdges, ConvertGraphEdge(edge))
+	}
+
+	g.UpdateEdgesFromRelationship(relationshipEdges)
+}
+
+// GetFlows returns the current snapshot of flows as graph.TrafficFlow (implements graph.FlowSource).
+func (g *Generator) GetFlows() []*graph.TrafficFlow {
 	if !g.enabled {
 		return nil
 	}
@@ -152,18 +225,38 @@ func (g *Generator) GetFlows() []*TrafficFlow {
 	g.mu.RLock()
 	defer g.mu.RUnlock()
 
-	flows := make([]*TrafficFlow, 0, len(g.flows))
+	flows := make([]*graph.TrafficFlow, 0, len(g.flows))
 	for _, flow := range g.flows {
-		// Return a copy
-		flows = append(flows, &TrafficFlow{
-			FlowID:         flow.FlowID,
+		// Convert to graph.TrafficFlow
+		labelsCopy := make(map[string]interface{})
+		for k, v := range flow.Labels {
+			labelsCopy[k] = v
+		}
+		var rttMs *float64
+		if flow.Metrics.RttMs != nil {
+			rttVal := *flow.Metrics.RttMs
+			rttMs = &rttVal
+		}
+		flows = append(flows, &graph.TrafficFlow{
+			ID:             flow.ID,
 			EdgeID:         flow.EdgeID,
-			BitrateBps:     flow.BitrateBps,
-			Pps:            flow.Pps,
-			LossPct:        flow.LossPct,
-			JitterMs:       flow.JitterMs,
-			Severity:       flow.Severity,
-			UpdatedAtUnixMs: flow.UpdatedAtUnixMs,
+			FromInstanceID: flow.FromInstanceID,
+			ToInstanceID:   flow.ToInstanceID,
+			Direction:      flow.Direction,
+			Protocol:       flow.Protocol,
+			Metrics: graph.TrafficMetrics{
+				BitrateBps:    flow.Metrics.BitrateBps,
+				PacketsPerSec: flow.Metrics.PacketsPerSec,
+				PacketLossPct: flow.Metrics.PacketLossPct,
+				JitterMs:      flow.Metrics.JitterMs,
+				RttMs:         rttMs,
+			},
+			Window: graph.TrafficWindow{
+				DurationMs:  flow.Window.DurationMs,
+				SampleCount: flow.Window.SampleCount,
+			},
+			Severity: flow.Severity,
+			Labels:   labelsCopy,
 		})
 	}
 
@@ -243,29 +336,37 @@ func (g *Generator) updateFlows() {
 			jitterMs = 25.0 + rng.Float64()*25.0 // 25-50ms during spike
 		}
 
-		// Severity: based on thresholds
+		// Severity: based on thresholds (from traffic-flow.md)
 		severity := "ok"
 		if lossPct >= 5.0 || jitterMs >= 50.0 {
-			severity = "error"
+			severity = "critical"
 		} else if lossPct >= 1.0 || jitterMs >= 20.0 {
 			severity = "warn"
 		}
 
+		// Update sample count
+		state.sampleCount++
+
 		// Update flow
-		flow.BitrateBps = bitrateBps
-		flow.Pps = pps
-		flow.LossPct = lossPct
-		flow.JitterMs = jitterMs
+		flow.Metrics.BitrateBps = float64(bitrateBps)
+		flow.Metrics.PacketsPerSec = pps
+		flow.Metrics.PacketLossPct = lossPct
+		flow.Metrics.JitterMs = jitterMs
+		flow.Metrics.RttMs = nil // RTP doesn't have RTT
+		flow.Window.DurationMs = 2000 // 2s window
+		flow.Window.SampleCount = state.sampleCount
 		flow.Severity = severity
-		flow.UpdatedAtUnixMs = now.UnixMilli()
 
 		state.lastUpdate = now
 	}
 }
 
-// generateFlowID generates a stable flow_id from edge_id.
-func generateFlowID(edgeID string) string {
-	hash := sha256.Sum256([]byte(edgeID))
+// generateFlowID generates a stable flow_id from edge_id + protocol + direction.
+// Follows flow-identity.md rules: flow_id = hash(edge_id + protocol + direction + window_duration_ms)
+func generateFlowID(edgeID, protocol, direction string) string {
+	// Use 2000ms window for consistency
+	key := edgeID + "|" + protocol + "|" + direction + "|2000"
+	hash := sha256.Sum256([]byte(key))
 	return "flow-" + hex.EncodeToString(hash[:8])
 }
 

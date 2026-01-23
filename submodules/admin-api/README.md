@@ -17,7 +17,7 @@
 - ✅ Subscription edge source (optional, placeholder for v0)
 - ✅ Mock graph builder fallback (DEV-ONLY)
 - ✅ CORS support for localhost
-- ✅ DEV-ONLY mock traffic generator for flows overlay
+- ✅ DEV-ONLY mock traffic generator for flows overlay (must remain OFF in production)
 
 ## Features
 
@@ -40,6 +40,18 @@ Returns cluster graph visualization data:
 - **flows[]**: Traffic flow metrics overlay (not topology)
 
 **Note**: `flows[]` is an overlay for visualization, not part of the topology. For v0, edges may be empty if relationship sources are not yet implemented.
+
+### Mock Traffic Generator (DEV-ONLY)
+
+When `ADMIN_MOCK_TRAFFIC=1` is set, the service generates synthetic traffic flows for all media relationship edges (`program_sub`, `forwards_to`, `ingest_tap`). This allows the admin UI to be developed and tested without real traffic data.
+
+**⚠️ CRITICAL**: This feature is **DEV-ONLY** and **MUST remain OFF in production**. The mock generator:
+- Generates flows with smoothly varying metrics (sin wave + noise)
+- Injects occasional severity spikes ("warn")
+- Maintains stable flow IDs across refreshes
+- Never alters `nodes[]` or `edges[]` (only populates `flows[]` overlay)
+
+See [`docs/control-plane/traffic-flow.md`](../../docs/control-plane/traffic-flow.md) and [`docs/control-plane/flow-identity.md`](../../docs/control-plane/flow-identity.md) for traffic flow schema and identity rules.
 
 ### Architecture
 
@@ -68,7 +80,7 @@ The graph is built from pluggable sources:
 - `HTTP_PORT`: HTTP server port (default: `:8090`)
 - `ROOMDIRECTORY_ADDR`: RoomDirectory/ControlDirectory gRPC address (default: `localhost:9090`)
 - `ADMIN_USE_MOCK_GRAPH`: Use mock graph builder (default: `false`, DEV-ONLY)
-- `ADMIN_MOCK_TRAFFIC`: Enable mock traffic generator (default: `false`, DEV-ONLY)
+- `ADMIN_MOCK_TRAFFIC`: Enable mock traffic generator (default: `false`, **DEV-ONLY**, must remain OFF in production)
 - `CORS_ORIGINS`: Comma-separated list of allowed CORS origins (default: `http://localhost:*`)
 - `RUN_WRITE_PID`: Write PID file (default: `true`)
 - `LOG_LEVEL`: Log level (default: `info`)
@@ -90,7 +102,7 @@ export CORS_ORIGINS="http://localhost:3000,http://localhost:8080"
 # Use mock graph for local development (no ControlDirectory required)
 export ADMIN_USE_MOCK_GRAPH=1
 
-# Enable mock traffic for UI development
+# Enable mock traffic for UI development (DEV-ONLY, must remain OFF in production)
 export ADMIN_MOCK_TRAFFIC=1
 
 # Run service

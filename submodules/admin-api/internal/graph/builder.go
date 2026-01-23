@@ -37,15 +37,33 @@ type Edge struct {
 }
 
 // TrafficFlow represents traffic metrics (overlay, not topology).
+// Matches the canonical TrafficFlow schema from docs/control-plane/traffic-flow.md
 type TrafficFlow struct {
-	FlowID         string  `json:"flow_id"`
-	EdgeID         string  `json:"edge_id"`
-	BitrateBps     uint64  `json:"bitrate_bps,omitempty"`
-	Pps            float64 `json:"pps,omitempty"`
-	LossPct        float64 `json:"loss_pct,omitempty"`
-	JitterMs       float64 `json:"jitter_ms,omitempty"`
-	Severity       string  `json:"severity,omitempty"`
-	UpdatedAtUnixMs int64  `json:"updated_at_unix_ms,omitempty"`
+	ID             string                 `json:"id"`                // stable flow identifier
+	EdgeID         string                 `json:"edge_id"`           // references RelationshipEdge.id
+	FromInstanceID string                 `json:"from_instance_id"`
+	ToInstanceID   string                 `json:"to_instance_id"`
+	Direction      string                 `json:"direction"`         // "forward" | "bidirectional"
+	Protocol       string                 `json:"protocol"`          // "rtp" | "rtcp" | "webrtc" | "grpc" | "udp" | "rtmp"
+	Metrics        TrafficMetrics         `json:"metrics"`
+	Window         TrafficWindow          `json:"window"`
+	Severity       string                 `json:"severity"`          // "ok" | "warn" | "critical"
+	Labels         map[string]interface{} `json:"labels,omitempty"`
+}
+
+// TrafficMetrics contains traffic metric values.
+type TrafficMetrics struct {
+	BitrateBps    float64  `json:"bitrate_bps"`   // averaged
+	PacketsPerSec float64  `json:"packets_per_sec"`
+	PacketLossPct float64  `json:"packet_loss_pct"` // over window
+	JitterMs      float64  `json:"jitter_ms"`     // RFC3550-style
+	RttMs         *float64 `json:"rtt_ms,omitempty"` // optional
+}
+
+// TrafficWindow describes the aggregation window.
+type TrafficWindow struct {
+	DurationMs  int64 `json:"duration_ms"`   // aggregation window
+	SampleCount int64 `json:"sample_count"`  // number of samples
 }
 
 // Graph represents the complete cluster graph.
@@ -65,10 +83,17 @@ type EdgeSource interface {
 	GetEdges(ctx context.Context, nodes []*Node) ([]*Edge, error)
 }
 
+// FlowSource provides traffic flows (overlay).
+type FlowSource interface {
+	GetFlows() []*TrafficFlow
+	UpdateEdges(edges []*Edge) // Called when edges change
+}
+
 // Builder builds graphs from multiple sources.
 type Builder struct {
 	nodeSources []NodeSource
 	edgeSources []EdgeSource
+	flowSource  FlowSource // Optional flow source (mock traffic generator)
 	mu          sync.RWMutex
 }
 
@@ -92,6 +117,13 @@ func (b *Builder) AddEdgeSource(source EdgeSource) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.edgeSources = append(b.edgeSources, source)
+}
+
+// SetFlowSource sets the flow source (mock traffic generator).
+func (b *Builder) SetFlowSource(source FlowSource) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.flowSource = source
 }
 
 // Build builds the graph from all sources.
@@ -140,9 +172,28 @@ func (b *Builder) Build(ctx context.Context) (*Graph, error) {
 		return edges[i].ID < edges[j].ID
 	})
 
+	// Update flow source with current edges (if available)
+	b.mu.RLock()
+	flowSource := b.flowSource
+	b.mu.RUnlock()
+	
+	if flowSource != nil {
+		flowSource.UpdateEdges(edges)
+	}
+
+	// Get flows from flow source (if available)
+	flows := []*TrafficFlow{}
+	if flowSource != nil {
+		flows = flowSource.GetFlows()
+		// Sort flows by ID for stability
+		sort.Slice(flows, func(i, j int) bool {
+			return flows[i].ID < flows[j].ID
+		})
+	}
+
 	return &Graph{
 		Nodes: nodes,
 		Edges: edges,
-		Flows: []*TrafficFlow{}, // Empty for now
+		Flows: flows,
 	}, nil
 }

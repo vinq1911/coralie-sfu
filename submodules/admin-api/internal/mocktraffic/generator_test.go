@@ -14,9 +14,9 @@ func TestFlowIDStability(t *testing.T) {
 	edgeID := "polycore-1->edgerelay-1:program_sub"
 	
 	// Generate flow_id multiple times
-	flowID1 := generateFlowID(edgeID)
-	flowID2 := generateFlowID(edgeID)
-	flowID3 := generateFlowID(edgeID)
+	flowID1 := generateFlowID(edgeID, "rtp", "forward")
+	flowID2 := generateFlowID(edgeID, "rtp", "forward")
+	flowID3 := generateFlowID(edgeID, "rtp", "forward")
 
 	// Flow ID must be stable
 	if flowID1 != flowID2 || flowID2 != flowID3 {
@@ -25,9 +25,15 @@ func TestFlowIDStability(t *testing.T) {
 
 	// Flow ID must be different for different edge IDs
 	edgeID2 := "polycore-2->edgerelay-1:program_sub"
-	flowID4 := generateFlowID(edgeID2)
+	flowID4 := generateFlowID(edgeID2, "rtp", "forward")
 	if flowID1 == flowID4 {
 		t.Errorf("Flow ID collision: %s == %s", flowID1, flowID4)
+	}
+
+	// Flow ID must be different for different protocols
+	flowID5 := generateFlowID(edgeID, "rtcp", "forward")
+	if flowID1 == flowID5 {
+		t.Errorf("Flow ID collision for different protocol: %s == %s", flowID1, flowID5)
 	}
 }
 
@@ -55,7 +61,7 @@ func TestGeneratorStableFlowIDs(t *testing.T) {
 	}
 
 	// Update edges
-	gen.UpdateEdges(edges)
+	gen.UpdateEdgesFromRelationship(edges)
 
 	// Wait for initial update
 	time.Sleep(600 * time.Millisecond)
@@ -67,7 +73,7 @@ func TestGeneratorStableFlowIDs(t *testing.T) {
 	}
 
 	// Update edges again (same edges)
-	gen.UpdateEdges(edges)
+	gen.UpdateEdgesFromRelationship(edges)
 	time.Sleep(100 * time.Millisecond)
 
 	flows2 := gen.GetFlows()
@@ -78,12 +84,12 @@ func TestGeneratorStableFlowIDs(t *testing.T) {
 	// Flow IDs must be stable
 	flowIDMap1 := make(map[string]string)
 	for _, flow := range flows1 {
-		flowIDMap1[flow.EdgeID] = flow.FlowID
+		flowIDMap1[flow.EdgeID] = flow.ID
 	}
 
 	flowIDMap2 := make(map[string]string)
 	for _, flow := range flows2 {
-		flowIDMap2[flow.EdgeID] = flow.FlowID
+		flowIDMap2[flow.EdgeID] = flow.ID
 	}
 
 	for edgeID, flowID1 := range flowIDMap1 {
@@ -114,7 +120,7 @@ func TestGeneratorNonNegativeMetrics(t *testing.T) {
 		},
 	}
 
-	gen.UpdateEdges(edges)
+	gen.UpdateEdgesFromRelationship(edges)
 	time.Sleep(600 * time.Millisecond)
 
 	flows := gen.GetFlows()
@@ -123,17 +129,23 @@ func TestGeneratorNonNegativeMetrics(t *testing.T) {
 	}
 
 	flow := flows[0]
-	if flow.BitrateBps < 0 {
-		t.Errorf("Negative bitrate: %d", flow.BitrateBps)
+	if flow.Metrics.BitrateBps < 0 {
+		t.Errorf("Negative bitrate: %f", flow.Metrics.BitrateBps)
 	}
-	if flow.Pps < 0 {
-		t.Errorf("Negative pps: %f", flow.Pps)
+	if flow.Metrics.PacketsPerSec < 0 {
+		t.Errorf("Negative pps: %f", flow.Metrics.PacketsPerSec)
 	}
-	if flow.LossPct < 0 {
-		t.Errorf("Negative loss: %f", flow.LossPct)
+	if flow.Metrics.PacketLossPct < 0 {
+		t.Errorf("Negative loss: %f", flow.Metrics.PacketLossPct)
 	}
-	if flow.JitterMs < 0 {
-		t.Errorf("Negative jitter: %f", flow.JitterMs)
+	if flow.Metrics.JitterMs < 0 {
+		t.Errorf("Negative jitter: %f", flow.Metrics.JitterMs)
+	}
+	if flow.Window.DurationMs <= 0 {
+		t.Errorf("Invalid window duration: %d", flow.Window.DurationMs)
+	}
+	if flow.Window.SampleCount < 0 {
+		t.Errorf("Negative sample count: %d", flow.Window.SampleCount)
 	}
 }
 
@@ -151,7 +163,7 @@ func TestGeneratorContextCancellation(t *testing.T) {
 		},
 	}
 
-	gen.UpdateEdges(edges)
+	gen.UpdateEdgesFromRelationship(edges)
 	time.Sleep(100 * time.Millisecond)
 
 	// Cancel context
@@ -194,7 +206,7 @@ func TestGeneratorIgnoresNonMediaEdges(t *testing.T) {
 		},
 	}
 
-	gen.UpdateEdges(edges)
+	gen.UpdateEdgesFromRelationship(edges)
 	time.Sleep(600 * time.Millisecond)
 
 	flows := gen.GetFlows()
