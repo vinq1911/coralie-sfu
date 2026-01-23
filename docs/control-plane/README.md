@@ -135,6 +135,13 @@ Computing traffic metrics in the browser leads to:
 
 See [`docs/control-plane/traffic-flow.md`](./traffic-flow.md) for detailed traffic flow schema and sampling strategy.
 
+## Traffic Documentation
+
+- **[Traffic Flow Schema](./traffic-flow.md)** - TrafficFlow overlay model and schema
+- **[Traffic Taps](./traffic-taps.md)** - Packet IO boundaries where traffic is sampled
+- **[Flow Identity](./flow-identity.md)** - Edge ID and Flow ID generation rules
+- **[Traffic History](./traffic-history.md)** - Historical storage model and retention policies
+
 ## Service Compliance Checklist
 
 See [`docs/control-plane/service-compliance-checklist.md`](./service-compliance-checklist.md) for a strict PR review checklist.
@@ -147,5 +154,7 @@ See [`docs/control-plane/service-template.md`](./service-template.md) for a temp
 
 - **[Control Plane Architecture](../control-plane.md)** - Detailed instance registry documentation
 - **[Traffic Flow Schema](./traffic-flow.md)** - TrafficFlow overlay model
-- **[Flow Identity](./flow-identity.md)** - Flow ID generation rules
+- **[Traffic Taps](./traffic-taps.md)** - Packet IO boundaries for traffic sampling
+- **[Flow Identity](./flow-identity.md)** - Edge ID and Flow ID generation rules
+- **[Traffic History](./traffic-history.md)** - Historical storage model
 - **[Architecture](../architecture.md)** - System overview

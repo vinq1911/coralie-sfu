@@ -122,5 +122,7 @@ RelationshipEdge {
 ## Related Documentation
 
 - **[Control Plane README](./README.md)** - Control plane architecture and traffic aggregation responsibility
-- **[Flow Identity](./flow-identity.md)** - Detailed flow ID generation rules
+- **[Traffic Taps](./traffic-taps.md)** - Where traffic metrics are sampled (packet IO boundaries)
+- **[Flow Identity](./flow-identity.md)** - Detailed flow ID and edge ID generation rules
+- **[Traffic History](./traffic-history.md)** - Historical storage model
 - **[Admin API README](../../submodules/admin-api/README.md)** - Graph API endpoint

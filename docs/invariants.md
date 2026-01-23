@@ -228,6 +228,32 @@ These invariants ensure traffic visualization semantics are correct and prevent 
 - Integration tests: Verify UI ignores flows with invalid `edge_id`
 - Runtime assert: Check that all flows reference valid edges
 
+### INV-19: Traffic Taps Only at IO Boundaries
+
+**Invariant**: Traffic metrics are sampled only at packet IO boundaries (send/recv), never inferred from topology or control messages.
+
+**Rationale**: Ensures accurate traffic measurement and prevents architectural drift.
+
+**Enforcement** (future):
+- Code review: Check that traffic sampling only occurs at packet IO boundaries
+- Integration tests: Verify traffic metrics match actual packet counts
+- Runtime assert: Check that no traffic is inferred from control messages
+
+See [`docs/control-plane/traffic-taps.md`](./control-plane/traffic-taps.md) for authorized tap locations.
+
+### INV-20: Flow ID Stability Rules
+
+**Invariant**: Flow IDs must be stable and deterministic. Same `edge_id`, protocol, and direction must always produce the same `flow_id`.
+
+**Rationale**: Ensures consistent traffic visualization and prevents flow ID churn.
+
+**Enforcement** (future):
+- Unit tests: Verify flow ID generation is deterministic
+- Integration tests: Verify flow IDs remain stable across refreshes
+- Code review: Check that flow ID generation follows documented rules
+
+See [`docs/control-plane/flow-identity.md`](./control-plane/flow-identity.md) for flow ID generation rules.
+
 ### AI Rule for Traffic Invariants
 
 **If you are an AI generating or reviewing code**:
@@ -284,3 +310,6 @@ These invariants represent **non-negotiable architectural constraints**. They mu
 - **[Review Checklist](review-checklist.md)** - PR review checklist
 - **[Protocol README](protocol/README.md)** - Subscription types and media intent
 - **[Traffic Flow Schema](control-plane/traffic-flow.md)** - TrafficFlow schema and aggregation rules
+- **[Traffic Taps](control-plane/traffic-taps.md)** - Packet IO boundaries for traffic sampling
+- **[Flow Identity](control-plane/flow-identity.md)** - Edge ID and Flow ID generation rules
+- **[Traffic History](control-plane/traffic-history.md)** - Historical storage model
