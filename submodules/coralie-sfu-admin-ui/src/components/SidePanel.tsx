@@ -6,6 +6,7 @@ import type { Node, Edge, TrafficFlow } from '../graph/types';
 interface SidePanelProps {
   selectedNode: Node | null;
   selectedEdge: Edge | null;
+  selectedFlow: TrafficFlow | null;
   relatedFlows: TrafficFlow[];
   isOpen: boolean;
   onClose: () => void;
@@ -17,6 +18,7 @@ interface SidePanelProps {
 export function SidePanel({
   selectedNode,
   selectedEdge,
+  selectedFlow,
   relatedFlows,
   isOpen,
   onClose,
@@ -25,7 +27,7 @@ export function SidePanel({
     return null;
   }
 
-  const selectedItem = selectedNode || selectedEdge;
+  const selectedItem = selectedNode || selectedEdge || selectedFlow;
 
   return (
     <div
@@ -45,7 +47,7 @@ export function SidePanel({
       <div style={{ padding: '16px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <h2 style={{ margin: 0, fontSize: '16px', fontWeight: '600' }}>
-            {selectedNode ? 'Node Details' : selectedEdge ? 'Edge Details' : 'Details'}
+            {selectedNode ? 'Node Details' : selectedEdge ? 'Edge Details' : selectedFlow ? 'Traffic Flow Details' : 'Details'}
           </h2>
           <button
             onClick={onClose}
@@ -108,6 +110,24 @@ export function SidePanel({
                   <div><strong>Kind:</strong> {selectedEdge.kind}</div>
                   <div><strong>From:</strong> {selectedEdge.from_node_id}</div>
                   <div><strong>To:</strong> {selectedEdge.to_node_id}</div>
+                </div>
+              </div>
+            )}
+
+            {selectedFlow && (
+              <div>
+                <h3 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '8px' }}>Derived Fields</h3>
+                <div style={{ fontSize: '12px', lineHeight: '1.6' }}>
+                  <div><strong>Flow ID:</strong> {selectedFlow.id}</div>
+                  <div><strong>Edge ID:</strong> {selectedFlow.edge_id}</div>
+                  <div><strong>Direction:</strong> {selectedFlow.direction}</div>
+                  <div><strong>Protocol:</strong> {selectedFlow.protocol}</div>
+                  <div><strong>Severity:</strong> {selectedFlow.severity}</div>
+                  <div><strong>Bitrate:</strong> {selectedFlow.metrics.bitrate_bps.toFixed(0)} bps</div>
+                  <div><strong>Packets/sec:</strong> {selectedFlow.metrics.packets_per_sec.toFixed(1)}</div>
+                  <div><strong>Loss:</strong> {selectedFlow.metrics.packet_loss_pct.toFixed(2)}%</div>
+                  <div><strong>Jitter:</strong> {selectedFlow.metrics.jitter_ms.toFixed(1)} ms</div>
+                  <div><strong>Window:</strong> {selectedFlow.window.duration_ms}ms ({selectedFlow.window.sample_count} samples)</div>
                 </div>
               </div>
             )}

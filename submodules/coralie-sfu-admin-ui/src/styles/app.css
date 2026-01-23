@@ -51,3 +51,36 @@ body {
   color: #9ca3af;
   font-size: 16px;
 }
+
+/* Traffic flow overlay animation */
+.flow-overlay .flow-line {
+  animation: flow-marquee 2s linear infinite;
+}
+
+.flow-overlay .flow-line-reverse {
+  animation: flow-marquee-reverse 2s linear infinite;
+}
+
+/* Pause animation when tab is hidden (Page Visibility API) */
+.flow-overlay.paused .flow-line,
+.flow-overlay.paused .flow-line-reverse {
+  animation-play-state: paused;
+}
+
+@keyframes flow-marquee {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 15;
+  }
+}
+
+@keyframes flow-marquee-reverse {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -15;
+  }
+}

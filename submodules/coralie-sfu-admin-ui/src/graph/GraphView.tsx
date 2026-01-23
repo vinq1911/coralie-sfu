@@ -16,6 +16,7 @@ interface GraphViewProps {
   flows?: TrafficFlow[];
   onNodeClick: (node: Node) => void;
   onEdgeClick: (edge: Edge) => void;
+  onFlowClick?: (flow: TrafficFlow) => void;
 }
 
 /**
@@ -29,7 +30,7 @@ interface GraphViewProps {
  * Traffic is an overlay provided by Admin API.
  * UI must never compute traffic metrics.
  */
-export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick }: GraphViewProps) {
+export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, onFlowClick }: GraphViewProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const simulationRef = useRef<d3Force.Simulation<SimulationNode, SimulationLink> | null>(null);
@@ -109,11 +110,33 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick }
         event.stopPropagation();
         onEdgeClick(d.data);
       })
-      .on('mouseenter', function() {
+      .on('mouseenter', function(_event, d) {
         d3.select(this).attr('stroke', '#3b82f6').attr('stroke-width', 3);
+        // Highlight flow overlay for this edge
+        const flowLayer = svg.select('.flow-layer');
+        flowLayer.selectAll<SVGLineElement, unknown>('.flow-line, .flow-line-reverse')
+          .filter(function() {
+            const line = this as SVGLineElement;
+            const edgeId = line.getAttribute('data-edge-id');
+            return edgeId === d.data.id;
+          })
+          .attr('stroke-opacity', 0.9);
       })
-      .on('mouseleave', function() {
+      .on('mouseleave', function(_event, d) {
         d3.select(this).attr('stroke', '#6b7280').attr('stroke-width', 2);
+        // Reset flow overlay opacity
+        const flowLayer = svg.select('.flow-layer');
+        flowLayer.selectAll<SVGLineElement, unknown>('.flow-line, .flow-line-reverse')
+          .filter(function() {
+            const line = this as SVGLineElement;
+            const edgeId = line.getAttribute('data-edge-id');
+            return edgeId === d.data.id;
+          })
+          .attr('stroke-opacity', function() {
+            // Restore original opacity based on class
+            const line = this as SVGLineElement;
+            return line.classList.contains('flow-line-reverse') ? 0.5 : 0.7;
+          });
       });
 
     // Draw nodes
@@ -187,6 +210,7 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick }
               flows={flows}
               edges={edges}
               nodePositions={nodePositions}
+              onFlowClick={onFlowClick}
             />
           )}
         </g>

@@ -25,7 +25,11 @@ The Admin UI is the primary **control-plane visualization** tool for Coralie SFU
 - ✅ D3 force-directed cluster graph
 - ✅ Real-time polling (2s interval, configurable)
 - ✅ Node/edge selection and details panel
-- ✅ Traffic flow overlay (when provided by API)
+- ✅ Traffic flow overlay visualization (when provided by API)
+  - Color by severity (ok/warn/critical)
+  - Stroke width proportional to bitrate (log scale)
+  - Animated marquee effect for direction indication
+  - Click to inspect flow details
 - ✅ Pluggable authentication (none/static_token/forwarded)
 - ✅ Capacitor-ready for native builds
 
@@ -162,6 +166,33 @@ coralie-sfu-admin-ui/
 ├── vite.config.ts
 └── package.json
 ```
+
+## Traffic Flow Visualization
+
+**Critical Rules**:
+- **Flows are overlays provided by Admin API**: UI only renders `flows[]` from `/api/v1/graph` response
+- **UI never computes traffic metrics**: All metrics (bitrate, loss, jitter, severity) come from Admin API
+- **Mock traffic is enabled server-side**: Set `ADMIN_MOCK_TRAFFIC=1` in admin-api service to generate synthetic flows
+
+### Visual Encoding
+
+- **Color by severity**:
+  - `ok`: Green (#4ade80)
+  - `warn`: Yellow (#fbbf24)
+  - `critical`: Red (#ef4444)
+
+- **Stroke width**: Proportional to `bitrate_bps` (log scale, clamped to 2-8px)
+
+- **Direction**:
+  - `forward`: Animated dash offset (marquee effect)
+  - `bidirectional`: Two strokes (forward + reverse)
+
+- **Animation**: CSS-based marquee effect, pauses when tab is hidden (Page Visibility API)
+
+### Interaction
+
+- **Click flow**: Opens SidePanel with TrafficFlow JSON and derived fields
+- **Hover flow**: Highlights corresponding underlying edge
 
 ## Development Guidelines
 

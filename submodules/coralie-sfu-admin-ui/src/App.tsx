@@ -21,6 +21,7 @@ function App() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<Edge | null>(null);
+  const [selectedFlow, setSelectedFlow] = useState<TrafficFlow | null>(null);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -79,6 +80,14 @@ function App() {
   const handleEdgeClick = useCallback((edge: Edge) => {
     setSelectedEdge(edge);
     setSelectedNode(null);
+    setSelectedFlow(null);
+    setSidePanelOpen(true);
+  }, []);
+
+  const handleFlowClick = useCallback((flow: TrafficFlow) => {
+    setSelectedFlow(flow);
+    setSelectedNode(null);
+    setSelectedEdge(null);
     setSidePanelOpen(true);
   }, []);
 
@@ -116,6 +125,7 @@ function App() {
               flows={graph.flows}
               onNodeClick={handleNodeClick}
               onEdgeClick={handleEdgeClick}
+              onFlowClick={handleFlowClick}
             />
           ) : (
             <div className="loading">Loading graph...</div>
@@ -124,6 +134,7 @@ function App() {
         <SidePanel
           selectedNode={selectedNode}
           selectedEdge={selectedEdge}
+          selectedFlow={selectedFlow}
           relatedFlows={relatedFlows}
           isOpen={sidePanelOpen}
           onClose={() => setSidePanelOpen(false)}
