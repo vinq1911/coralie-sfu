@@ -71,6 +71,14 @@
 - `make test` - Run tests for all services
 - `make gen` - Generate code (proto, etc.)
 
+## Control Plane
+
+All Coralie SFU services must comply with control/presence requirements:
+
+- **[Control Plane README](docs/control-plane/README.md)** - Control plane architecture and service compliance requirements
+- **[Service Compliance Checklist](docs/control-plane/service-compliance-checklist.md)** - PR review checklist
+- **[Service Template](docs/control-plane/service-template.md)** - Template for new services
+
 ## Services
 
 ### EdgeGate

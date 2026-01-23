@@ -20,6 +20,11 @@ See [`docs/diagrams/README.md`](./diagrams/README.md) for instructions on render
 - **[System Invariants](./invariants.md)** - Documented invariants for future enforcement
 - **[GitHub PR Template](../.github/PULL_REQUEST_TEMPLATE.md)** - PR template with embedded checklist
 
+**Control Plane**:
+- **[Control Plane README](./control-plane/README.md)** - Control plane architecture and service compliance
+- **[Service Compliance Checklist](./control-plane/service-compliance-checklist.md)** - Mandatory requirements for all services
+- **[Service Template](./control-plane/service-template.md)** - Template for new services
+
 ## System Overview
 
 The Coralie SFU is a Selective Forwarding Unit designed for real-time media streaming with support for:
