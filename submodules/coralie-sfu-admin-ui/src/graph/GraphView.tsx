@@ -61,16 +61,36 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
 
     svg.attr('width', width).attr('height', height);
 
-    // Create or reuse layers
+    // Create or reuse layers with stable data-layer attributes
     let topologyLayer = topologyLayerRef.current;
     let flowLayer = flowLayerRef.current;
+    let nodesLayer: d3.Selection<SVGGElement, unknown, null, undefined> | null = null;
+    let edgesLayer: d3.Selection<SVGGElement, unknown, null, undefined> | null = null;
     
     if (!topologyLayer) {
       svg.selectAll('*').remove();
-      topologyLayer = svg.append('g').attr('class', 'topology-layer');
-      flowLayer = svg.append('g').attr('class', 'flow-layer');
-      topologyLayerRef.current = topologyLayer;
+      // Create layers in z-order: edges (bottom), flows (middle), nodes (top)
+      edgesLayer = svg.append('g').attr('class', 'edges-layer').attr('data-layer', 'edges');
+      flowLayer = svg.append('g').attr('class', 'flow-layer').attr('data-layer', 'flows');
+      nodesLayer = svg.append('g').attr('class', 'nodes-layer').attr('data-layer', 'nodes');
+      topologyLayerRef.current = topologyLayer = svg.append('g').attr('class', 'topology-layer');
       flowLayerRef.current = flowLayer;
+    } else {
+      // Reuse existing layers, ensure data-layer attributes exist
+      edgesLayer = svg.select('g[data-layer="edges"]') as d3.Selection<SVGGElement, unknown, null, undefined>;
+      flowLayer = svg.select('g[data-layer="flows"]') as d3.Selection<SVGGElement, unknown, null, undefined>;
+      nodesLayer = svg.select('g[data-layer="nodes"]') as d3.Selection<SVGGElement, unknown, null, undefined>;
+      
+      // Create layers if they don't exist (for backward compatibility)
+      if (edgesLayer.empty()) {
+        edgesLayer = svg.insert('g', ':first-child').attr('class', 'edges-layer').attr('data-layer', 'edges');
+      }
+      if (flowLayer.empty()) {
+        flowLayer = svg.insert('g', 'g[data-layer="edges"]').attr('class', 'flow-layer').attr('data-layer', 'flows');
+      }
+      if (nodesLayer.empty()) {
+        nodesLayer = svg.append('g').attr('class', 'nodes-layer').attr('data-layer', 'nodes');
+      }
     }
 
     // Get or create simulation
@@ -190,8 +210,11 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
       
       if (!topologyLayer) return;
       
-      // Update link positions
-      topologyLayer.selectAll<SVGLineElement, SimulationLink>('.link')
+      // Update link positions (use edgesLayer if available, fallback to topologyLayer)
+      const layerToUse = edgesLayer || topologyLayer;
+      if (!layerToUse) return;
+      
+      layerToUse.selectAll<SVGLineElement, SimulationLink>('.link')
         .attr('x1', d => {
           const source = d.source as SimulationNode;
           return source.x || 0;
@@ -203,25 +226,31 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
         })
         .attr('y2', d => (d.target as SimulationNode).y || 0);
 
-      // Update node positions
-      topologyLayer.selectAll<SVGCircleElement, SimulationNode>('.node')
-        .attr('cx', d => d.x || 0)
-        .attr('cy', d => d.y || 0);
+      // Update node positions (use nodesLayer if available, fallback to topologyLayer)
+      const nodesLayerToUse = nodesLayer || topologyLayer;
+      if (nodesLayerToUse) {
+        nodesLayerToUse.selectAll<SVGCircleElement, SimulationNode>('.node')
+          .attr('cx', d => d.x || 0)
+          .attr('cy', d => d.y || 0);
 
-      // Update node labels
-      topologyLayer.selectAll<SVGTextElement, SimulationNode>('.node-label')
-        .attr('x', d => d.x || 0)
-        .attr('y', d => (d.y || 0) + 20);
+        // Update node labels
+        nodesLayerToUse.selectAll<SVGTextElement, SimulationNode>('.node-label')
+          .attr('x', d => d.x || 0)
+          .attr('y', d => (d.y || 0) + 20);
 
-      // Update pin indicators
-      topologyLayer.selectAll<SVGCircleElement, SimulationNode>('.node')
-        .classed('pinned', d => pinnedNodesRef.current.has(d.id));
+        // Update pin indicators
+        nodesLayerToUse.selectAll<SVGCircleElement, SimulationNode>('.node')
+          .classed('pinned', d => pinnedNodesRef.current.has(d.id));
+      }
 
       setNodePositions(new Map(positions));
     });
 
-    // Draw edges
-    topologyLayer.selectAll<SVGLineElement, SimulationLink>('.link')
+    // Draw edges (use edgesLayer if available, fallback to topologyLayer)
+    const edgesLayerToUse = edgesLayer || topologyLayer;
+    if (!edgesLayerToUse) return;
+    
+    edgesLayerToUse.selectAll<SVGLineElement, SimulationLink>('.link')
       .data(simulation.nodes().flatMap(node => {
         const nodeLinks = edges.filter(e => e.from_node_id === node.id);
         return nodeLinks.map(edge => ({
@@ -234,6 +263,7 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
       .enter()
       .append('line')
       .attr('class', 'link')
+      .attr('data-edge-id', d => d.data.id)
       .attr('stroke', '#6b7280')
       .attr('stroke-width', 2)
       .on('click', (event, d) => {
@@ -269,12 +299,16 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
           });
       });
 
-    // Draw nodes
-    topologyLayer.selectAll<SVGCircleElement, SimulationNode>('.node')
-      .data(simulation.nodes())
+    // Draw nodes (use nodesLayer if available, fallback to topologyLayer)
+    const nodesLayerToUse = nodesLayer || topologyLayer;
+    if (!nodesLayerToUse) return;
+    
+    nodesLayerToUse.selectAll<SVGCircleElement, SimulationNode>('.node')
+      .data(simulation.nodes(), d => d.id)
       .enter()
       .append('circle')
       .attr('class', 'node')
+      .attr('data-node-id', d => d.id)
       .attr('r', 12)
       .attr('fill', d => {
         // Color by service type (simplified)
@@ -302,8 +336,8 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
       });
 
     // Draw node labels
-    topologyLayer.selectAll<SVGTextElement, SimulationNode>('.node-label')
-      .data(simulation.nodes())
+    nodesLayerToUse.selectAll<SVGTextElement, SimulationNode>('.node-label')
+      .data(simulation.nodes(), d => d.id)
       .enter()
       .append('text')
       .attr('class', 'node-label')
@@ -318,14 +352,18 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
     } else {
       const zoom = d3Zoom.zoom<SVGSVGElement, unknown>()
         .scaleExtent([0.1, 4])
-        .on('zoom', (event) => {
-          if (topologyLayer) {
-            topologyLayer.attr('transform', event.transform.toString());
-          }
-          if (flowLayer) {
-            flowLayer.attr('transform', event.transform.toString());
-          }
-        });
+      .on('zoom', (event) => {
+        // Apply zoom transform to all layers
+        if (edgesLayer) {
+          edgesLayer.attr('transform', event.transform.toString());
+        }
+        if (flowLayer) {
+          flowLayer.attr('transform', event.transform.toString());
+        }
+        if (nodesLayer) {
+          nodesLayer.attr('transform', event.transform.toString());
+        }
+      });
       svg.call(zoom);
     }
   }, [nodes, edges, onNodeClick, onEdgeClick, unpinAllTrigger]);
@@ -368,17 +406,61 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
   return (
     <div ref={containerRef} style={{ width: '100%', height: '100%', position: 'relative' }}>
       <svg ref={svgRef} style={{ width: '100%', height: '100%' }}>
-        <g className="topology-layer" />
-        <g className="flow-layer">
+        {/* Layers in z-order: edges (bottom), flows (middle), nodes (top) */}
+        <g className="edges-layer" data-layer="edges" />
+        <g className="flow-layer" data-layer="flows">
           {flows.length > 0 && nodePositions.size > 0 && (
             <FlowOverlay
               flows={flows}
               edges={edges}
               nodePositions={nodePositions}
               onFlowClick={onFlowClick}
+              onFlowHover={(edgeId) => {
+                // Highlight edge and connected nodes on flow hover
+                if (!svgRef.current) return;
+                const svg = d3.select(svgRef.current);
+                
+                if (edgeId) {
+                  const edge = edges.find(e => e.id === edgeId);
+                  if (edge) {
+                    // Highlight edge
+                    svg.select(`g[data-layer="edges"]`)
+                      .selectAll<SVGLineElement, unknown>('.link')
+                      .filter(function() {
+                        const line = this as SVGLineElement;
+                        return line.getAttribute('data-edge-id') === edgeId;
+                      })
+                      .attr('stroke', '#3b82f6')
+                      .attr('stroke-width', 3);
+                    
+                    // Highlight connected nodes
+                    svg.select(`g[data-layer="nodes"]`)
+                      .selectAll<SVGCircleElement, unknown>('.node')
+                      .filter(function() {
+                        const circle = this as SVGCircleElement;
+                        const nodeId = circle.getAttribute('data-node-id');
+                        return nodeId === edge.from_node_id || nodeId === edge.to_node_id;
+                      })
+                      .attr('stroke', '#3b82f6')
+                      .attr('stroke-width', 3);
+                  }
+                } else {
+                  // Reset highlights
+                  svg.select(`g[data-layer="edges"]`)
+                    .selectAll<SVGLineElement, unknown>('.link')
+                    .attr('stroke', '#6b7280')
+                    .attr('stroke-width', 2);
+                  
+                  svg.select(`g[data-layer="nodes"]`)
+                    .selectAll<SVGCircleElement, unknown>('.node')
+                    .attr('stroke', '#fff')
+                    .attr('stroke-width', 2);
+                }
+              }}
             />
           )}
         </g>
+        <g className="nodes-layer" data-layer="nodes" />
       </svg>
     </div>
   );

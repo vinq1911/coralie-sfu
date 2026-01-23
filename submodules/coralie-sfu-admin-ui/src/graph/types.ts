@@ -37,6 +37,12 @@ export interface Edge {
 }
 
 /**
+ * Flow severity levels.
+ * Matches docs/control-plane/traffic-flow.md exactly.
+ */
+export type FlowSeverity = 'ok' | 'warn' | 'critical';
+
+/**
  * TrafficFlow overlay (not topology).
  * 
  * Schema matches docs/control-plane/traffic-flow.md exactly.
@@ -53,7 +59,7 @@ export interface TrafficFlow {
   protocol: 'rtp' | 'rtcp' | 'webrtc' | 'grpc' | 'udp' | 'rtmp';
   metrics: TrafficMetrics;
   window: TrafficWindow;
-  severity: 'ok' | 'warn' | 'critical';
+  severity: FlowSeverity;
   labels?: Record<string, unknown>;
 }
 
