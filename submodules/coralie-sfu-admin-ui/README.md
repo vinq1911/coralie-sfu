@@ -23,6 +23,12 @@ The Admin UI is the primary **control-plane visualization** tool for Coralie SFU
 ## Features
 
 - ✅ D3 force-directed cluster graph
+- ✅ **Layout stability**: Node positions persist across refreshes
+  - Positions keyed by `node.id` survive graph updates
+  - Deterministic initial placement for new nodes (hash-based)
+  - Simulation updates in-place (no recreation on refresh)
+  - Pin nodes (double-click) to lock position
+  - Unpin all button in TopBar
 - ✅ Real-time polling (2s interval, configurable)
 - ✅ Node/edge selection and details panel
 - ✅ Traffic flow overlay visualization (when provided by API)

@@ -84,3 +84,10 @@ body {
     stroke-dashoffset: -15;
   }
 }
+
+/* Pinned node styling */
+.node.pinned {
+  stroke: #fbbf24 !important;
+  stroke-width: 3 !important;
+  stroke-dasharray: 3,3;
+}

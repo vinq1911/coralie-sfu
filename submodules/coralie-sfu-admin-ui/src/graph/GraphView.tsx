@@ -1,14 +1,16 @@
 // Purpose: D3 force-directed graph visualization component.
 // If you are an AI agent: D3 owns SVG rendering, React owns data + lifecycle. No re-render loops.
 //   Separate SVG layers: topology and flow overlay. Never compute traffic metrics.
+//   Layout stability: persist node positions across refreshes, update simulation in-place.
 
 import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3-selection';
 import * as d3Force from 'd3-force';
 import * as d3Zoom from 'd3-zoom';
 import type { Node, Edge, TrafficFlow } from './types';
-import { createSimulation, type SimulationNode, type SimulationLink } from './layout';
+import { type SimulationNode, type SimulationLink } from './layout';
 import { FlowOverlay } from './FlowOverlay';
+import { hashToPoint } from './position';
 
 interface GraphViewProps {
   nodes: Node[];
@@ -17,6 +19,7 @@ interface GraphViewProps {
   onNodeClick: (node: Node) => void;
   onEdgeClick: (edge: Edge) => void;
   onFlowClick?: (flow: TrafficFlow) => void;
+  onUnpinAll?: (callback: () => void) => void;
 }
 
 /**
@@ -30,12 +33,23 @@ interface GraphViewProps {
  * Traffic is an overlay provided by Admin API.
  * UI must never compute traffic metrics.
  */
-export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, onFlowClick }: GraphViewProps) {
+export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, onFlowClick, onUnpinAll }: GraphViewProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const simulationRef = useRef<d3Force.Simulation<SimulationNode, SimulationLink> | null>(null);
+  const topologyLayerRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
+  const flowLayerRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
+  
+  // Persist node positions across renders (keyed by node.id)
+  const persistedPositionsRef = useRef<Map<string, { x: number; y: number; vx?: number; vy?: number; fx?: number; fy?: number }>>(new Map());
+  
+  // Track pinned nodes (fx/fy set)
+  const pinnedNodesRef = useRef<Set<string>>(new Set());
+  
   const [nodePositions, setNodePositions] = useState<Map<string, { x: number; y: number }>>(new Map());
+  const [unpinAllTrigger, setUnpinAllTrigger] = useState(0);
 
+  // Initialize or update simulation
   useEffect(() => {
     if (!svgRef.current || nodes.length === 0) {
       return;
@@ -47,45 +61,161 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
 
     svg.attr('width', width).attr('height', height);
 
-    // Clear previous content
-    svg.selectAll('*').remove();
+    // Create or reuse layers
+    let topologyLayer = topologyLayerRef.current;
+    let flowLayer = flowLayerRef.current;
+    
+    if (!topologyLayer) {
+      svg.selectAll('*').remove();
+      topologyLayer = svg.append('g').attr('class', 'topology-layer');
+      flowLayer = svg.append('g').attr('class', 'flow-layer');
+      topologyLayerRef.current = topologyLayer;
+      flowLayerRef.current = flowLayer;
+    }
 
-    // Create layers
-    const topologyLayer = svg.append('g').attr('class', 'topology-layer');
-    const flowLayer = svg.append('g').attr('class', 'flow-layer');
+    // Get or create simulation
+    let simulation = simulationRef.current;
+    
+    if (!simulation) {
+      // Create new simulation
+      const simulationNodes: SimulationNode[] = nodes.map(node => {
+        const persisted = persistedPositionsRef.current.get(node.id);
+        const initialPos = persisted || hashToPoint(node.id);
+        return {
+          id: node.id,
+          data: node,
+          x: persisted?.x ?? initialPos.x,
+          y: persisted?.y ?? initialPos.y,
+          vx: persisted?.vx ?? 0,
+          vy: persisted?.vy ?? 0,
+          fx: persisted?.fx,
+          fy: persisted?.fy,
+        };
+      });
 
-    // Create simulation
-    const simulation = createSimulation(nodes, edges);
-    simulationRef.current = simulation;
+      const simulationLinks: SimulationLink[] = edges.map(edge => ({
+        id: edge.id,
+        source: edge.from_node_id,
+        target: edge.to_node_id,
+        data: edge,
+      }));
 
-    // Update node positions
+      simulation = d3Force.forceSimulation<SimulationNode>(simulationNodes)
+        .force('link', d3Force.forceLink<SimulationNode, SimulationLink>(simulationLinks)
+          .id(d => d.id)
+          .distance(100))
+        .force('charge', d3Force.forceManyBody().strength(-300))
+        .force('center', d3Force.forceCenter(0, 0));
+
+      simulationRef.current = simulation;
+    } else {
+      // Update existing simulation in-place
+      const existingNodes = simulation.nodes();
+      const existingNodeMap = new Map<string, SimulationNode>();
+      existingNodes.forEach(n => existingNodeMap.set(n.id, n));
+
+      // Update or add nodes
+      const updatedNodes: SimulationNode[] = nodes.map(node => {
+        const existing = existingNodeMap.get(node.id);
+        if (existing) {
+          // Reuse existing node, update data
+          existing.data = node;
+          return existing;
+        } else {
+          // New node: use persisted position or hash-based initial
+          const persisted = persistedPositionsRef.current.get(node.id);
+          const initialPos = persisted || hashToPoint(node.id);
+          return {
+            id: node.id,
+            data: node,
+            x: persisted?.x ?? initialPos.x,
+            y: persisted?.y ?? initialPos.y,
+            vx: persisted?.vx ?? 0,
+            vy: persisted?.vy ?? 0,
+            fx: persisted?.fx ?? undefined,
+            fy: persisted?.fy ?? undefined,
+          };
+        }
+      });
+
+      // Remove nodes that no longer exist
+      const nodeIds = new Set(nodes.map(n => n.id));
+      const nodesToRemove = existingNodes.filter(n => !nodeIds.has(n.id));
+      nodesToRemove.forEach(n => {
+        persistedPositionsRef.current.delete(n.id);
+        pinnedNodesRef.current.delete(n.id);
+      });
+
+      // Update links
+      const updatedLinks: SimulationLink[] = edges.map(edge => ({
+        id: edge.id,
+        source: edge.from_node_id,
+        target: edge.to_node_id,
+        data: edge,
+      }));
+
+      // Update simulation
+      simulation.nodes(updatedNodes);
+      const linkForce = simulation.force('link') as d3Force.ForceLink<SimulationNode, SimulationLink>;
+      if (linkForce) {
+        linkForce.links(updatedLinks);
+      }
+
+      // Restart simulation with gentle alpha
+      simulation.alphaTarget(0.1).restart();
+      setTimeout(() => {
+        simulation?.alphaTarget(0);
+      }, 1000);
+    }
+
+    // Update node positions on tick
     simulation.on('tick', () => {
       const positions = new Map<string, { x: number; y: number }>();
+      const simNodes = simulation.nodes();
       
+      // Persist positions for next render
+      simNodes.forEach(node => {
+        if (node.x !== undefined && node.y !== undefined) {
+          persistedPositionsRef.current.set(node.id, {
+            x: node.x,
+            y: node.y,
+            vx: node.vx,
+            vy: node.vy,
+            fx: node.fx ?? undefined,
+            fy: node.fy ?? undefined,
+          });
+          positions.set(node.id, { x: node.x, y: node.y });
+        }
+      });
+      
+      if (!topologyLayer) return;
+      
+      // Update link positions
       topologyLayer.selectAll<SVGLineElement, SimulationLink>('.link')
         .attr('x1', d => {
           const source = d.source as SimulationNode;
-          positions.set(source.id, { x: source.x || 0, y: source.y || 0 });
           return source.x || 0;
         })
         .attr('y1', d => (d.source as SimulationNode).y || 0)
         .attr('x2', d => {
           const target = d.target as SimulationNode;
-          positions.set(target.id, { x: target.x || 0, y: target.y || 0 });
           return target.x || 0;
         })
         .attr('y2', d => (d.target as SimulationNode).y || 0);
 
+      // Update node positions
       topologyLayer.selectAll<SVGCircleElement, SimulationNode>('.node')
-        .attr('cx', d => {
-          positions.set(d.id, { x: d.x || 0, y: d.y || 0 });
-          return d.x || 0;
-        })
+        .attr('cx', d => d.x || 0)
         .attr('cy', d => d.y || 0);
 
+      // Update node labels
       topologyLayer.selectAll<SVGTextElement, SimulationNode>('.node-label')
         .attr('x', d => d.x || 0)
         .attr('y', d => (d.y || 0) + 20);
+
+      // Update pin indicators
+      topologyLayer.selectAll<SVGCircleElement, SimulationNode>('.node')
+        .classed('pinned', d => pinnedNodesRef.current.has(d.id));
 
       setNodePositions(new Map(positions));
     });
@@ -182,22 +312,57 @@ export function GraphView({ nodes, edges, flows = [], onNodeClick, onEdgeClick, 
       .attr('font-size', '12px')
       .text(d => d.id.split('-').pop() || d.id);
 
-    // Setup zoom
-    const zoom = d3Zoom.zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.1, 4])
-      .on('zoom', (event) => {
-        topologyLayer.attr('transform', event.transform.toString());
-        flowLayer.attr('transform', event.transform.toString());
+    // Setup zoom (only once)
+    if (!svg.select('g.zoom-group').empty()) {
+      // Zoom already set up
+    } else {
+      const zoom = d3Zoom.zoom<SVGSVGElement, unknown>()
+        .scaleExtent([0.1, 4])
+        .on('zoom', (event) => {
+          if (topologyLayer) {
+            topologyLayer.attr('transform', event.transform.toString());
+          }
+          if (flowLayer) {
+            flowLayer.attr('transform', event.transform.toString());
+          }
+        });
+      svg.call(zoom);
+    }
+  }, [nodes, edges, onNodeClick, onEdgeClick, unpinAllTrigger]);
+
+  // Handle unpin all
+  useEffect(() => {
+    if (unpinAllTrigger === 0) return;
+    
+    const simulation = simulationRef.current;
+    if (!simulation) return;
+
+    const simNodes = simulation.nodes();
+    simNodes.forEach(node => {
+      node.fx = undefined;
+      node.fy = undefined;
+      pinnedNodesRef.current.delete(node.id);
+      const persisted = persistedPositionsRef.current.get(node.id);
+      if (persisted) {
+        persisted.fx = undefined;
+        persisted.fy = undefined;
+      }
+    });
+
+    simulation.alphaTarget(0.1).restart();
+    setTimeout(() => {
+      simulation.alphaTarget(0);
+    }, 500);
+  }, [unpinAllTrigger]);
+
+  // Expose unpin all function via callback prop
+  useEffect(() => {
+    if (onUnpinAll) {
+      onUnpinAll(() => {
+        setUnpinAllTrigger(prev => prev + 1);
       });
-
-    svg.call(zoom);
-
-    // Cleanup
-    return () => {
-      simulation.stop();
-      simulationRef.current = null;
-    };
-  }, [nodes, edges, onNodeClick, onEdgeClick]);
+    }
+  }, [onUnpinAll]);
 
 
   return (

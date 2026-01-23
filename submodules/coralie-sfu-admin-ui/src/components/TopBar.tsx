@@ -7,6 +7,7 @@ interface TopBarProps {
   autoRefresh: boolean;
   onToggleAutoRefresh: () => void;
   onManualRefresh: () => void;
+  onUnpinAll?: () => void;
   error: string | null;
   isRefreshing: boolean;
 }
@@ -18,6 +19,7 @@ export function TopBar({
   autoRefresh,
   onToggleAutoRefresh,
   onManualRefresh,
+  onUnpinAll,
   error,
   isRefreshing,
 }: TopBarProps) {
@@ -46,6 +48,23 @@ export function TopBar({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {onUnpinAll && (
+          <button
+            onClick={onUnpinAll}
+            style={{
+              padding: '6px 12px',
+              backgroundColor: '#6b7280',
+              color: '#f9fafb',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontSize: '14px',
+            }}
+            title="Unpin all nodes"
+          >
+            Unpin All
+          </button>
+        )}
         <button
           onClick={onToggleAutoRefresh}
           style={{

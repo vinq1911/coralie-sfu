@@ -91,6 +91,17 @@ function App() {
     setSidePanelOpen(true);
   }, []);
 
+  const unpinAllCallbackRef = useRef<(() => void) | null>(null);
+  const handleUnpinAll = useCallback(() => {
+    if (unpinAllCallbackRef.current) {
+      unpinAllCallbackRef.current();
+    }
+  }, []);
+
+  const handleUnpinAllRegister = useCallback((callback: () => void) => {
+    unpinAllCallbackRef.current = callback;
+  }, []);
+
   const handleManualRefresh = useCallback(() => {
     loadGraph();
   }, [loadGraph]);
@@ -113,6 +124,7 @@ function App() {
         autoRefresh={autoRefresh}
         onToggleAutoRefresh={() => setAutoRefresh(!autoRefresh)}
         onManualRefresh={handleManualRefresh}
+        onUnpinAll={handleUnpinAll}
         error={error}
         isRefreshing={isRefreshing}
       />
@@ -126,6 +138,7 @@ function App() {
               onNodeClick={handleNodeClick}
               onEdgeClick={handleEdgeClick}
               onFlowClick={handleFlowClick}
+                    onUnpinAll={handleUnpinAllRegister}
             />
           ) : (
             <div className="loading">Loading graph...</div>

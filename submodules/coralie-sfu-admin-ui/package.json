@@ -13,20 +13,21 @@
     "cap:open:android": "cap open android"
   },
   "dependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
     "d3-force": "^3.0.0",
+    "d3-scale": "^3.0.0",
     "d3-selection": "^3.0.0",
     "d3-zoom": "^3.0.0",
-    "d3-scale": "^3.0.0"
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "vitest": "^4.0.18"
   },
   "devDependencies": {
     "@capacitor/cli": "^5.5.0",
     "@capacitor/core": "^5.5.0",
     "@types/d3-force": "^3.0.5",
+    "@types/d3-scale": "^4.0.7",
     "@types/d3-selection": "^3.0.4",
     "@types/d3-zoom": "^3.0.2",
-    "@types/d3-scale": "^4.0.7",
     "@types/react": "^18.2.43",
     "@types/react-dom": "^18.2.17",
     "@typescript-eslint/eslint-plugin": "^6.14.0",
