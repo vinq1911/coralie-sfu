@@ -81,6 +81,8 @@ The graph is built from pluggable sources:
 - `ROOMDIRECTORY_ADDR`: RoomDirectory/ControlDirectory gRPC address (default: `localhost:9090`)
 - `ADMIN_USE_MOCK_GRAPH`: Use mock graph builder (default: `false`, DEV-ONLY)
 - `ADMIN_MOCK_TRAFFIC`: Enable mock traffic generator (default: `false`, **DEV-ONLY**, must remain OFF in production)
+- `ADMIN_AUTH_MODE`: Authentication mode (default: `none`, options: `none`, `static_token`, `forwarded`)
+- `ADMIN_AUTH_TOKEN`: Bearer token for `static_token` mode (required if `ADMIN_AUTH_MODE=static_token`)
 - `CORS_ORIGINS`: Comma-separated list of allowed CORS origins (default: `http://localhost:*`)
 - `RUN_WRITE_PID`: Write PID file (default: `true`)
 - `LOG_LEVEL`: Log level (default: `info`)
@@ -94,6 +96,60 @@ To customize:
 export CORS_ORIGINS="http://localhost:3000,http://localhost:8080"
 ```
 
+## Authentication
+
+The admin API supports multiple authentication modes for flexibility:
+
+### Mode: `none` (Default)
+
+No authentication required. Ideal for local development.
+
+```bash
+export ADMIN_AUTH_MODE=none
+# Or omit (none is default)
+```
+
+### Mode: `static_token`
+
+Requires `Authorization: Bearer <token>` header. Token is configured via `ADMIN_AUTH_TOKEN`.
+
+```bash
+export ADMIN_AUTH_MODE=static_token
+export ADMIN_AUTH_TOKEN=your-secret-token-here
+```
+
+**Usage**:
+```bash
+curl -H "Authorization: Bearer your-secret-token-here" http://localhost:8090/api/v1/graph
+```
+
+**Note**: UI should store token in memory only (never in localStorage or cookies for security).
+
+### Mode: `forwarded`
+
+Trusts forwarded headers from a reverse proxy (e.g., OAuth2 proxy, nginx auth).
+
+```bash
+export ADMIN_AUTH_MODE=forwarded
+```
+
+**Expected headers**:
+- `X-Auth-Request-User` or `X-Forwarded-User`: User identifier
+- `X-Auth-Request-Email` or `X-Forwarded-Email`: User email (optional)
+- `X-Auth-Request-Groups` or `X-Forwarded-Groups`: Comma-separated roles (optional)
+
+**Example nginx config**:
+```nginx
+location /api/ {
+    proxy_pass http://admin-api:8090;
+    proxy_set_header X-Auth-Request-User $remote_user;
+    proxy_set_header X-Auth-Request-Email $remote_user_email;
+    proxy_set_header X-Auth-Request-Groups "admin,viewer";
+}
+```
+
+See [`docs/control-plane/admin-auth.md`](../../docs/control-plane/admin-auth.md) for detailed authentication documentation.
+
 ## Development
 
 ### Local Development
@@ -105,8 +161,23 @@ export ADMIN_USE_MOCK_GRAPH=1
 # Enable mock traffic for UI development (DEV-ONLY, must remain OFF in production)
 export ADMIN_MOCK_TRAFFIC=1
 
+# Auth mode: none (default, no authentication)
+# export ADMIN_AUTH_MODE=none  # Optional, already default
+
 # Run service
 go run cmd/admin-api/main.go
+```
+
+### Testing with Authentication
+
+```bash
+# Test static_token mode
+export ADMIN_AUTH_MODE=static_token
+export ADMIN_AUTH_TOKEN=test-token-123
+go run cmd/admin-api/main.go
+
+# In another terminal:
+curl -H "Authorization: Bearer test-token-123" http://localhost:8090/api/v1/graph
 ```
 
 ### Testing
@@ -115,13 +186,14 @@ go run cmd/admin-api/main.go
 # Run unit tests
 go test ./...
 
-# Test graph endpoint
+# Test graph endpoint (no auth required if ADMIN_AUTH_MODE=none)
 curl http://localhost:8090/api/v1/graph
 ```
 
 ## Related Documentation
 
 - **[Admin Documentation](../../docs/admin.md)** - Admin UI architecture and usage
+- **[Admin Authentication](../../docs/control-plane/admin-auth.md)** - Authentication modes and security guidelines
 - **[Traffic Flow Schema](../../docs/control-plane/traffic-flow.md)** - TrafficFlow schema and rules
 - **[Flow Identity](../../docs/control-plane/flow-identity.md)** - Flow ID generation rules
 - **[Control Plane](../../docs/control-plane.md)** - ControlDirectory architecture

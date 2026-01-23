@@ -19,6 +19,8 @@ type Config struct {
 	WritePID          bool
 	UseMockGraph      bool
 	CORSOrigins       []string
+	AuthMode          string // "none", "static_token", "forwarded"
+	AuthToken         string // Token for static_token mode
 }
 
 // LoadConfig loads configuration from environment variables.
@@ -45,6 +47,10 @@ func LoadConfig(serviceName string) *Config {
 
 	useMockGraph := getEnvBool("ADMIN_USE_MOCK_GRAPH", false)
 
+	// Auth mode: default to "none" for local dev
+	authMode := getEnvWithDefault("ADMIN_AUTH_MODE", "none")
+	authToken := getEnvWithDefault("ADMIN_AUTH_TOKEN", "")
+
 	cfg := &Config{
 		ServiceName:       serviceName,
 		HTTPAddr:          getEnvWithDefault("HTTP_PORT", ":8090"),
@@ -53,6 +59,8 @@ func LoadConfig(serviceName string) *Config {
 		WritePID:          getEnvBool("RUN_WRITE_PID", true),
 		UseMockGraph:      useMockGraph,
 		CORSOrigins:       corsOrigins,
+		AuthMode:          authMode,
+		AuthToken:         authToken,
 	}
 
 	// Ensure HTTPAddr starts with :

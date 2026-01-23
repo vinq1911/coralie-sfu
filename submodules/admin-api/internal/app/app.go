@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/coralie-sfu/coralie-sfu-admin-api/internal/auth"
 	httphandler "github.com/coralie-sfu/coralie-sfu-admin-api/internal/http"
 	"github.com/coralie-sfu/coralie-sfu-admin-api/internal/graph"
 	"github.com/coralie-sfu/coralie-sfu-admin-api/internal/mocktraffic"
@@ -63,9 +64,31 @@ func NewApp(cfg *Config, ctx context.Context) *App {
 
 	handler := httphandler.NewHandler(cfg.ServiceName, builder, cfg.CORSOrigins)
 	
+	// Create authenticator based on mode
+	var authenticator auth.Authenticator
+	switch cfg.AuthMode {
+	case "none":
+		authenticator = &auth.NoneAuthenticator{}
+		log.Printf("[%s] Auth mode: none (no authentication)", cfg.ServiceName)
+	case "static_token":
+		if cfg.AuthToken == "" {
+			log.Fatalf("[%s] ADMIN_AUTH_TOKEN required for static_token mode", cfg.ServiceName)
+		}
+		authenticator = auth.NewStaticTokenAuthenticator(cfg.AuthToken)
+		log.Printf("[%s] Auth mode: static_token", cfg.ServiceName)
+	case "forwarded":
+		authenticator = auth.NewForwardedAuthenticator()
+		log.Printf("[%s] Auth mode: forwarded (trust X-Forwarded-* headers)", cfg.ServiceName)
+	default:
+		log.Fatalf("[%s] Invalid ADMIN_AUTH_MODE: %s (must be none, static_token, or forwarded)", cfg.ServiceName, cfg.AuthMode)
+	}
+
+	// Wrap handler with auth middleware
+	authHandler := auth.Middleware(authenticator)(handler)
+	
 	httpSrv := &http.Server{
 		Addr:    cfg.HTTPAddr,
-		Handler: handler,
+		Handler: authHandler,
 	}
 
 	return &App{
