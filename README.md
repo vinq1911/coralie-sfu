@@ -135,6 +135,8 @@ See `docs/versioning.md` for details.
 
 ```
 coralie-sfu-workdir/
+├── assets/              # Static assets (logos, etc.)
+│   └── coralie-sfu-logo.png
 ├── submodules/          # Git submodules (service repos)
 │   ├── edgegate/
 │   ├── polycore/
