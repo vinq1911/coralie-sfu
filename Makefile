@@ -187,9 +187,26 @@ diagrams: ## Render Mermaid diagrams to SVG (best effort, prints install instruc
 		echo "Source files are in docs/diagrams/*.mmd"; \
 	fi
 
+.PHONY: run-admin-ui
+run-admin-ui: ## Run admin UI dev server
+	@if [ ! -d "$(ADMIN_UI_DIR)" ]; then \
+		echo "Error: $(ADMIN_UI_DIR) not found"; \
+		exit 1; \
+	fi
+	@cd $(ADMIN_UI_DIR) && npm install && npm run dev
+
+.PHONY: kill-admin-ui
+kill-admin-ui: ## Kill admin UI dev server (best-effort, may require manual kill)
+	@echo "Attempting to kill admin UI dev server..."
+	@pkill -f "vite.*coralie-sfu-admin-ui" || true
+	@echo "Note: If process still running, manually kill with: pkill -f vite"
+
 .PHONY: clean
 clean: ## Clean build artifacts
 	@for svc in $(SERVICES); do \
 		$(MAKE) -C submodules/$$svc clean || true; \
 	done
 	@rm -rf .run
+	@if [ -d "$(ADMIN_UI_DIR)" ]; then \
+		cd $(ADMIN_UI_DIR) && rm -rf node_modules dist .capacitor || true; \
+	fi
