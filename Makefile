@@ -54,6 +54,35 @@ build-%: ## Build a specific service (e.g., make build-edgegate)
 run-all: ## Start all services via docker-compose
 	docker-compose up -d
 
+# Dev orchestration targets
+.PHONY: dev-up
+dev-up: ## Start all services via docker-compose and wait for readiness
+	@if [ ! -f scripts/dev/up.sh ]; then \
+		echo "Error: scripts/dev/up.sh not found"; \
+		exit 1; \
+	fi
+	@./scripts/dev/up.sh
+
+.PHONY: dev-down
+dev-down: ## Stop all services cleanly via docker-compose
+	@if [ ! -f scripts/dev/down.sh ]; then \
+		echo "Error: scripts/dev/down.sh not found"; \
+		exit 1; \
+	fi
+	@./scripts/dev/down.sh
+
+.PHONY: dev-logs
+dev-logs: ## Tail docker-compose logs for all services
+	docker-compose logs -f
+
+.PHONY: smoke
+smoke: ## Run smoke tests to validate all services are healthy
+	@if [ ! -f scripts/dev/smoke.sh ]; then \
+		echo "Error: scripts/dev/smoke.sh not found"; \
+		exit 1; \
+	fi
+	@./scripts/dev/smoke.sh
+
 .PHONY: run-dev
 run-dev: ## Run all services as local processes (for development)
 	@./hack/run-dev.sh
