@@ -23,15 +23,9 @@ jobs:
           fetch-depth: 0  # Full history for churn analysis
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Rewrite submodule URLs for CI
+      - name: Sync submodule URLs
         run: |
-          # Rewrite SSH alias URLs to HTTPS format for CI
-          # Convert git@github_vinq:vinq1911/... to https://github.com/vinq1911/...
-          git config --file .gitmodules --get-regexp url | while read key url; do
-            new_url=$(echo "$url" | sed 's|git@github_vinq:vinq1911/|https://github.com/vinq1911/|')
-            git config --file .gitmodules "$key" "$new_url"
-          done
-          # Sync the changes
+          # Sync submodule URLs (already HTTPS in .gitmodules)
           git submodule sync --recursive
 
       - name: Configure git for HTTPS authentication

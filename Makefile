@@ -9,7 +9,7 @@
 #   When adding new services, update SERVICES variable and all service-specific targets.
 
 SERVICES := edgegate polycore edgerelay edgepop streamcaster roomdirectory
-ADMIN_UI_DIR := submodules/coralie-sfu-admin-ui
+ADMIN_UI_DIR := submodules/admin-ui
 VERSION := $(shell cat VERSION 2>/dev/null || echo "0.1.0")
 
 # Load .env if present, otherwise use .env.example for defaults
@@ -227,7 +227,7 @@ run-admin-ui: ## Run admin UI dev server
 .PHONY: kill-admin-ui
 kill-admin-ui: ## Kill admin UI dev server (best-effort, may require manual kill)
 	@echo "Attempting to kill admin UI dev server..."
-	@pkill -f "vite.*coralie-sfu-admin-ui" || true
+	@pkill -f "vite.*admin-ui" || true
 	@echo "Note: If process still running, manually kill with: pkill -f vite"
 
 .PHONY: clean

@@ -1,18 +1,26 @@
 [submodule "submodules/edgegate"]
 	path = submodules/edgegate
-	url = git@github_vinq:vinq1911/coralie-sfu-edgegate.git
+	url = https://github.com/vinq1911/coralie-sfu-edgegate.git
 [submodule "submodules/edgepop"]
 	path = submodules/edgepop
-	url = git@github_vinq:vinq1911/coralie-sfu-edgepop.git
+	url = https://github.com/vinq1911/coralie-sfu-edgepop.git
 [submodule "submodules/edgerelay"]
 	path = submodules/edgerelay
-	url = git@github_vinq:vinq1911/coralie-sfu-edgerelay.git
+	url = https://github.com/vinq1911/coralie-sfu-edgerelay.git
 [submodule "submodules/polycore"]
 	path = submodules/polycore
-	url = git@github_vinq:vinq1911/coralie-sfu-polycore.git
+	url = https://github.com/vinq1911/coralie-sfu-polycore.git
 [submodule "submodules/roomdirectory"]
 	path = submodules/roomdirectory
-	url = git@github_vinq:vinq1911/coralie-sfu-roomdirectory.git
+	url = https://github.com/vinq1911/coralie-sfu-roomdirectory.git
 [submodule "submodules/streamcaster"]
 	path = submodules/streamcaster
-	url = git@github_vinq:vinq1911/coralie-sfu-streamcaster.git
+	url = https://github.com/vinq1911/coralie-sfu-streamcaster.git
+[submodule "submodules/admin-api"]
+	path = submodules/admin-api
+	url = https://github.com/vinq1911/coralie-sfu-admin-api.git
+	branch = main
+[submodule "submodules/admin-ui"]
+	path = submodules/admin-ui
+	url = https://github.com/vinq1911/coralie-sfu-admin-ui.git
+	branch = main
