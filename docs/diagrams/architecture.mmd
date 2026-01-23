@@ -1,0 +1,60 @@
+// Purpose: High-level architecture diagram of Coralie SFU system.
+// Scope: Shows all core services, their groupings, and communication protocols.
+// If you are an AI agent: Update this diagram when services are added/removed or
+//   when communication patterns change. Keep arrow labels accurate (protocols).
+//   Use subgraphs for logical groupings. Solid arrows = media plane, dashed = control plane.
+
+flowchart TB
+    subgraph Edge["Edge Services"]
+        EdgeGate["EdgeGate<br/>Publisher Ingest"]
+        EdgePop["EdgePop<br/>Viewer Terminator"]
+    end
+
+    subgraph Core["Core Services"]
+        PolyCore["PolyCore<br/>Room Owner<br/>Program Source"]
+        RoomDir["RoomDirectory<br/>Lease Arbiter"]
+    end
+
+    subgraph Relay["Relay Service"]
+        EdgeRelay["EdgeRelay<br/>Program Replication"]
+    end
+
+    subgraph Broadcast["Broadcast Service"]
+        StreamCaster["StreamCaster<br/>RTMP Output"]
+    end
+
+    subgraph Admin["Admin Services"]
+        AdminUI["Admin UI"]
+        AdminAPI["Admin API"]
+    end
+
+    %% Media plane (solid arrows)
+    Publishers["Publishers"] -->|WebRTC| EdgeGate
+    EdgeGate -->|RTP/RTCP UDP| PolyCore
+    PolyCore -->|RTP/RTCP UDP| EdgeRelay
+    EdgeRelay -->|RTP/RTCP UDP| EdgePop
+    EdgeRelay -->|RTP/RTCP UDP| StreamCaster
+    EdgePop -->|WebRTC| Viewers["Viewers"]
+    StreamCaster -->|RTMP| RTMPServers["RTMP Servers"]
+
+    %% Control plane (dashed arrows)
+    PolyCore -.->|gRPC<br/>Acquire/Renew Lease| RoomDir
+    EdgeRelay -.->|gRPC<br/>Resolve Room| RoomDir
+    EdgeRelay -.->|gRPC<br/>Subscribe Program| PolyCore
+    EdgePop -.->|gRPC<br/>Get Flow| EdgeRelay
+    AdminUI -.->|HTTP JSON| AdminAPI
+    AdminAPI -.->|gRPC| RoomDir
+    AdminAPI -.->|gRPC| PolyCore
+
+    %% Styling
+    classDef edgeService fill:#e1f5ff
+    classDef coreService fill:#fff4e1
+    classDef relayService fill:#e8f5e9
+    classDef broadcastService fill:#fce4ec
+    classDef adminService fill:#f3e5f5
+
+    class EdgeGate,EdgePop edgeService
+    class PolyCore,RoomDir coreService
+    class EdgeRelay relayService
+    class StreamCaster broadcastService
+    class AdminUI,AdminAPI adminService

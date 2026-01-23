@@ -6,6 +6,15 @@
 
 **If you are an AI agent**: When adding new services or changing component interactions, update this document. Keep diagrams and descriptions accurate.
 
+## Diagrams
+
+Architecture diagrams are maintained as version-controlled Mermaid (`.mmd`) files in [`docs/diagrams/`](./diagrams/README.md). The Mermaid sources are the canonical source of truth.
+
+- **System Architecture**: [`docs/diagrams/architecture.mmd`](./diagrams/architecture.mmd) - High-level overview of all services and communication patterns
+- **Room Lifecycle**: [`docs/diagrams/room-lifecycle.mmd`](./diagrams/room-lifecycle.mmd) - Room ownership, epoch management, and failover scenarios
+
+See [`docs/diagrams/README.md`](./diagrams/README.md) for instructions on rendering diagrams to SVG for import into Miro, draw.io, or other tools.
+
 ## System Overview
 
 The Coralie SFU is a Selective Forwarding Unit designed for real-time media streaming with support for:

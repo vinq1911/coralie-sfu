@@ -154,6 +154,38 @@ gen: ## Generate code (proto, etc.) - best effort, won't fail if tools missing
 		echo "protoc not found, skipping proto generation"; \
 	fi
 
+.PHONY: diagrams
+diagrams: ## Render Mermaid diagrams to SVG (best effort, prints install instructions if tools missing)
+	@mkdir -p docs/diagrams/rendered
+	@if command -v npx >/dev/null 2>&1; then \
+		echo "Rendering diagrams with npx..."; \
+		for file in docs/diagrams/*.mmd; do \
+			if [ -f "$$file" ]; then \
+				output="docs/diagrams/rendered/$$(basename $$file .mmd).svg"; \
+				echo "  Rendering $$file -> $$output"; \
+				npx --yes @mermaid-js/mermaid-cli -i "$$file" -o "$$output" 2>/dev/null || echo "    Warning: Failed to render $$file"; \
+			fi; \
+		done; \
+		echo "Diagrams rendered to docs/diagrams/rendered/"; \
+	elif command -v docker >/dev/null 2>&1; then \
+		echo "Rendering diagrams with Docker..."; \
+		for file in docs/diagrams/*.mmd; do \
+			if [ -f "$$file" ]; then \
+				output="docs/diagrams/rendered/$$(basename $$file .mmd).svg"; \
+				echo "  Rendering $$file -> $$output"; \
+				docker run --rm -v "$$(pwd):/data" minlag/mermaid-cli -i "/data/$$file" -o "/data/$$output" 2>/dev/null || echo "    Warning: Failed to render $$file"; \
+			fi; \
+		done; \
+		echo "Diagrams rendered to docs/diagrams/rendered/"; \
+	else \
+		echo "Mermaid CLI not found. Install one of:"; \
+		echo "  - Node.js: npx @mermaid-js/mermaid-cli (no install needed)"; \
+		echo "  - Docker: docker pull minlag/mermaid-cli"; \
+		echo ""; \
+		echo "Or use Mermaid Live Editor: https://mermaid.live/"; \
+		echo "Source files are in docs/diagrams/*.mmd"; \
+	fi
+
 .PHONY: clean
 clean: ## Clean build artifacts
 	@for svc in $(SERVICES); do \

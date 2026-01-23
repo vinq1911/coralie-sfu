@@ -1,0 +1,65 @@
+// Purpose: Room ownership lifecycle and epoch management diagram.
+// Scope: Shows lease acquisition, renewal, failover, and subscription flow.
+// If you are an AI agent: Update this when lease/epoch semantics change.
+//   Keep TTL values accurate (currently 3-5s). Show epoch increments on owner change.
+
+sequenceDiagram
+    participant PC as PolyCore
+    participant RD as RoomDirectory
+    participant ER as EdgeRelay
+    participant EP as EdgePop
+    participant V as Viewer
+
+    Note over PC,RD: Room Ownership Lifecycle
+
+    %% Initial lease acquisition
+    PC->>RD: AcquireLease(room_id, owner_id, addrs)
+    RD-->>PC: epoch="epoch-1", ttl_ms=4000
+    Note over PC: PolyCore owns room<br/>Epoch: epoch-1
+
+    %% Lease renewal loop
+    loop Every 2 seconds
+        PC->>RD: RenewLease(room_id, owner_id, epoch-1)
+        RD-->>PC: renewed=true, ttl_ms=4000
+    end
+
+    %% EdgeRelay subscribes
+    ER->>RD: ResolveRoom(room_id)
+    RD-->>ER: owner_id, epoch="epoch-1", active=true
+    ER->>PC: SubscribeProgram(room_id, want_rungs)
+    PC-->>ER: ProgramKey(epoch-1), ladder, UDP flows
+    Note over ER: Subscribed to epoch-1<br/>Receiving RTP/RTCP
+
+    %% Viewer joins
+    V->>EP: WebRTC Connect
+    EP->>ER: GetProgramFlow(room_id)
+    ER-->>EP: Flow info (epoch-1)
+    EP->>PC: Request Keyframe (via EdgeRelay)
+    PC-->>EP: H.264 IDR frame
+    EP-->>V: WebRTC Stream (epoch-1)
+
+    %% Owner failure scenario
+    Note over PC: Owner fails<br/>(no renewal for 5s)
+    RD->>RD: TTL expires<br/>epoch-1 invalidated
+
+    %% New owner acquires
+    PC->>RD: AcquireLease(room_id, new_owner_id, addrs)
+    RD-->>PC: epoch="epoch-2", ttl_ms=4000
+    Note over PC: New owner<br/>Epoch: epoch-2
+
+    %% EdgeRelay detects epoch change
+    ER->>RD: ResolveRoom(room_id)
+    RD-->>ER: owner_id, epoch="epoch-2", active=true
+    Note over ER: Epoch changed:<br/>epoch-1 → epoch-2
+    ER->>ER: Stop forwarding epoch-1 packets
+    ER->>PC: SubscribeProgram(room_id, want_rungs)
+    PC-->>ER: ProgramKey(epoch-2), ladder, UDP flows
+    Note over ER: Resubscribed to epoch-2
+
+    %% Viewer transitions
+    EP->>ER: GetProgramFlow(room_id)
+    ER-->>EP: Flow info (epoch-2)
+    EP->>PC: Request Keyframe (new epoch)
+    PC-->>EP: H.264 IDR frame (epoch-2)
+    EP-->>V: WebRTC Stream (epoch-2)
+    Note over V: Seamless transition<br/>to new epoch
