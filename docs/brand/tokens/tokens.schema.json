@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Coralie SFU Design Tokens Schema",
+  "description": "JSON schema for validating Coralie SFU design tokens",
+  "type": "object",
+  "required": ["meta", "colors", "typography", "spacing", "borderRadius", "boxShadow", "zIndex"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["version", "description"],
+      "properties": {
+        "version": { "type": "string" },
+        "description": { "type": "string" },
+        "lastUpdated": { "type": "string" }
+      }
+    },
+    "colors": {
+      "type": "object",
+      "properties": {
+        "coral": { "type": "object" },
+        "teal": { "type": "object" },
+        "yellow": { "type": "object" },
+        "green": { "type": "object" },
+        "blue": { "type": "object" },
+        "neutral": { "type": "object" },
+        "semantic": { "type": "object" }
+      }
+    },
+    "typography": {
+      "type": "object",
+      "required": ["fontFamily", "fontSize", "fontWeight", "lineHeight"]
+    },
+    "spacing": { "type": "object" },
+    "borderRadius": { "type": "object" },
+    "boxShadow": { "type": "object" },
+    "zIndex": { "type": "object" }
+  }
+}

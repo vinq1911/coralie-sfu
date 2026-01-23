@@ -130,6 +130,7 @@ See `docs/versioning.md` for details.
 - [Security](docs/security.md) - Network boundaries and security considerations
 - [Glossary](docs/glossary.md) - Terminology reference
 - [Dependencies](docs/dependencies.md) - Why Pion, libsoxr plans, etc.
+- [Brand Kit](docs/brand/README.md) - Brand guidelines, design tokens, UI kit, and mascot variants
 
 ## Directory Structure
 

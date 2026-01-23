@@ -1,0 +1,115 @@
+/* Coralie SFU Design Tokens - CSS Variables
+ * Purpose: CSS custom properties generated from design tokens
+ * Scope: All color, spacing, typography, and shadow tokens
+ * If you are an AI agent: Use these variables instead of hardcoding values.
+ *   Always reference tokens.json for the source of truth.
+ */
+
+:root {
+  /* Coral Colors */
+  --coralie-coral-50: #FFF5F3;
+  --coralie-coral-100: #FFE5DF;
+  --coralie-coral-200: #FFD4CA;
+  --coralie-coral-300: #FFB199;
+  --coralie-coral-400: #FF8F73;
+  --coralie-coral-500: #FF7A5C;
+  --coralie-coral-600: #E8654A;
+  --coralie-coral-700: #CC4F38;
+  --coralie-coral-800: #B03926;
+  --coralie-coral-900: #942314;
+
+  /* Teal Colors */
+  --coralie-teal-50: #E6F7F8;
+  --coralie-teal-100: #CCEFF0;
+  --coralie-teal-200: #99DFE1;
+  --coralie-teal-300: #66CFD2;
+  --coralie-teal-400: #33BFC3;
+  --coralie-teal-500: #22C1C3;
+  --coralie-teal-600: #1A9A9C;
+  --coralie-teal-700: #0E8C8F;
+  --coralie-teal-800: #0A6D6F;
+  --coralie-teal-900: #064E50;
+
+  /* Accent Colors */
+  --coralie-yellow-500: #FFC83D;
+  --coralie-yellow-600: #FFB300;
+  --coralie-yellow-700: #FFA000;
+  --coralie-green-500: #4CAF50;
+  --coralie-green-600: #43A047;
+  --coralie-green-700: #388E3C;
+  --coralie-blue-500: #4DA3FF;
+  --coralie-blue-600: #2196F3;
+  --coralie-blue-700: #1976D2;
+
+  /* Neutral Colors */
+  --coralie-neutral-50: #FAFAFA;
+  --coralie-neutral-100: #F5F5F5;
+  --coralie-neutral-200: #EDEDED;
+  --coralie-neutral-300: #E0E0E0;
+  --coralie-neutral-400: #BDBDBD;
+  --coralie-neutral-500: #9E9E9E;
+  --coralie-neutral-600: #757575;
+  --coralie-neutral-700: #616161;
+  --coralie-neutral-800: #3A3A3A;
+  --coralie-neutral-900: #2C2C2C;
+
+  /* Semantic Colors */
+  --coralie-semantic-success: #4CAF50;
+  --coralie-semantic-warning: #FFC83D;
+  --coralie-semantic-error: #E8654A;
+  --coralie-semantic-info: #4DA3FF;
+
+  /* Spacing */
+  --coralie-spacing-0: 0;
+  --coralie-spacing-1: 0.25rem;
+  --coralie-spacing-2: 0.5rem;
+  --coralie-spacing-3: 0.75rem;
+  --coralie-spacing-4: 1rem;
+  --coralie-spacing-5: 1.25rem;
+  --coralie-spacing-6: 1.5rem;
+  --coralie-spacing-8: 2rem;
+  --coralie-spacing-10: 2.5rem;
+  --coralie-spacing-12: 3rem;
+  --coralie-spacing-16: 4rem;
+  --coralie-spacing-20: 5rem;
+  --coralie-spacing-24: 6rem;
+
+  /* Border Radius */
+  --coralie-radius-none: 0;
+  --coralie-radius-sm: 0.125rem;
+  --coralie-radius-base: 0.25rem;
+  --coralie-radius-md: 0.375rem;
+  --coralie-radius-lg: 0.5rem;
+  --coralie-radius-xl: 0.75rem;
+  --coralie-radius-2xl: 1rem;
+  --coralie-radius-3xl: 1.5rem;
+  --coralie-radius-full: 9999px;
+
+  /* Shadows */
+  --coralie-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --coralie-shadow-base: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  --coralie-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --coralie-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --coralie-shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --coralie-shadow-coral: 0 4px 14px 0 rgba(255, 122, 92, 0.3);
+  --coralie-shadow-teal: 0 4px 14px 0 rgba(34, 193, 195, 0.3);
+}
+
+/* Light Theme (default) */
+:root[data-theme="light"],
+:root {
+  --coralie-bg-primary: #FFFFFF;
+  --coralie-bg-secondary: #EDEDED;
+  --coralie-text-primary: #2C2C2C;
+  --coralie-text-secondary: #6B6B6B;
+  --coralie-border: #E0E0E0;
+}
+
+/* Dark Theme */
+:root[data-theme="dark"] {
+  --coralie-bg-primary: #2C2C2C;
+  --coralie-bg-secondary: #3A3A3A;
+  --coralie-text-primary: #FFFFFF;
+  --coralie-text-secondary: #B0B0B0;
+  --coralie-border: #616161;
+}

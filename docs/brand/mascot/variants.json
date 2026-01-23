@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "meta": {
+    "version": "1.0.0",
+    "description": "Coralie SFU mascot variant metadata",
+    "lastUpdated": "2026-01-23"
+  },
+  "variants": [
+    {
+      "id": "idle",
+      "filename": "coralie-sfu-mascot-idle.png",
+      "sizeTargets": [256, 512, 1024],
+      "emotion": "neutral happy",
+      "usage": "Default state, general UI",
+      "prompt": "A kawaii-style coral mascot character, orange coral body with soft rounded lobes, wearing a black over-ear headset with microphone. Large expressive black eyes with white pupils, wide happy smile showing small pink tongue. Two small stubby arms. Clean outline, soft shading, coral (#FF7A5C) and teal (#22C1C3) color palette with yellow (#FFC83D) accents. Transparent background. Centered composition, 512×512px. No text. Friendly, approachable, non-threatening expression.",
+      "notes": "Default mascot state. Use for general branding and neutral UI states."
+    },
+    {
+      "id": "loading",
+      "filename": "coralie-sfu-mascot-loading.png",
+      "sizeTargets": [256, 512, 1024],
+      "emotion": "neutral waiting",
+      "usage": "Loading states, spinners",
+      "prompt": "A kawaii-style coral mascot character, orange coral body with soft rounded lobes, wearing a black over-ear headset with microphone. Large expressive black eyes with white pupils, neutral happy expression. Two small stubby arms. Subtle pulsing glow effect around the character. Clean outline, soft shading, coral (#FF7A5C) and teal (#22C1C3) color palette with yellow (#FFC83D) accents. Transparent background. Centered composition, 512×512px. No text. Gentle, calm, waiting expression.",
+      "notes": "Use for loading indicators. Can be animated with gentle pulse."
+    },
+    {
+      "id": "error",
+      "filename": "coralie-sfu-mascot-error.png",
+      "sizeTargets": [256, 512, 1024],
+      "emotion": "sad but friendly",
+      "usage": "Error states, failures",
+      "prompt": "A kawaii-style coral mascot character, orange coral body with soft rounded lobes, wearing a black over-ear headset with microphone. Large expressive black eyes with white pupils, slightly downturned but still friendly (never angry). Small neutral mouth, no frown. Two small stubby arms. Coral color slightly muted. Clean outline, soft shading, coral (#E8654A) and teal (#22C1C3) color palette. Transparent background. Centered composition, 512×512px. No text. Sad but approachable, never hostile expression.",
+      "notes": "Error state - must remain friendly. Never use angry or hostile expressions."
+    },
+    {
+      "id": "warning",
+      "filename": "coralie-sfu-mascot-warning.png",
+      "sizeTargets": [256, 512, 1024],
+      "emotion": "concerned",
+      "usage": "Warning states, alerts",
+      "prompt": "A kawaii-style coral mascot character, orange coral body with soft rounded lobes, wearing a black over-ear headset with microphone. Large expressive black eyes with white pupils, slightly raised eyebrows showing concern. Small neutral mouth. Two small stubby arms. Yellow (#FFC83D) accent glow around character. Clean outline, soft shading, coral (#FF7A5C) and teal (#22C1C3) color palette. Transparent background. Centered composition, 512×512px. No text. Concerned but friendly expression.",
+      "notes": "Warning state - concerned but not alarming. Yellow accent indicates caution."
+    },
+    {
+      "id": "busy",
+      "filename": "coralie-sfu-mascot-busy.png",
+      "sizeTargets": [256, 512, 1024],
+      "emotion": "focused",
+      "usage": "Processing states, active work",
+      "prompt": "A kawaii-style coral mascot character, orange coral body with soft rounded lobes, wearing a black over-ear headset with microphone. Large expressive black eyes with white pupils, focused expression (slightly narrowed eyes, determined look). Small concentrated mouth. Two small stubby arms, one holding a small tool or document. Clean outline, soft shading, coral (#FF7A5C) and teal (#22C1C3) color palette. Transparent background. Centered composition, 512×512px. No text. Focused, working expression.",
+      "notes": "Active working state. Shows determination without stress."
+    },
+    {
+      "id": "success",
+      "filename": "coralie-sfu-mascot-success.png",
+      "sizeTargets": [256, 512, 1024],
+      "emotion": "celebratory",
+      "usage": "Success states, completions",
+      "prompt": "A kawaii-style coral mascot character, orange coral body with soft rounded lobes, wearing a black over-ear headset with microphone. Large expressive black eyes with white pupils, wide happy smile. One small stubby arm raised in thumbs-up gesture. Small sparkle or star accents around the character. Green (#4CAF50) accent glow. Clean outline, soft shading, coral (#FF7A5C) and teal (#22C1C3) color palette. Transparent background. Centered composition, 512×512px. No text. Celebratory, positive expression.",
+      "notes": "Success state - positive and celebratory. Green accent indicates success."
+    },
+    {
+      "id": "muted",
+      "filename": "coralie-sfu-mascot-muted.png",
+      "sizeTargets": [256, 512, 1024],
+      "emotion": "neutral",
+      "usage": "Audio muted states",
+      "prompt": "A kawaii-style coral mascot character, orange coral body with soft rounded lobes, wearing a black over-ear headset with microphone. Large expressive black eyes with white pupils, neutral happy expression. Small muted microphone icon (circle with slash) visible near the headset mic. Two small stubby arms. Clean outline, soft shading, coral (#FF7A5C) and teal (#22C1C3) color palette. Transparent background. Centered composition, 512×512px. No text. Neutral, muted state expression.",
+      "notes": "Audio muted state. Mute icon should be visible but not prominent."
+    },
+    {
+      "id": "recording",
+      "filename": "coralie-sfu-mascot-recording.png",
+      "sizeTargets": [256, 512, 1024],
+      "emotion": "focused active",
+      "usage": "Recording states, active streams",
+      "prompt": "A kawaii-style coral mascot character, orange coral body with soft rounded lobes, wearing a black over-ear headset with microphone. Large expressive black eyes with white pupils, focused but friendly expression. Small soft red dot (not alarming, gentle glow) visible on the headset or nearby. Two small stubby arms. Clean outline, soft shading, coral (#FF7A5C) and teal (#22C1C3) color palette with soft red (#E8654A) accent. Transparent background. Centered composition, 512×512px. No text. Active, recording expression (friendly, not alarming).",
+      "notes": "Recording state - red dot should be soft and friendly, not alarming or aggressive."
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+<!-- Coralie SFU Icons
+     Purpose: SVG sprite sheet of service and concept icons
+     Scope: Service icons (edgegate, polycore, etc.) and concept icons (room, epoch, etc.)
+     If you are an AI agent: Use these icons as style references. All icons use rounded
+       strokes, filled shapes, and maintain 24×24px viewBox. Extract <g> elements for use.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <defs>
+    <!-- Service Icons (24×24) -->
+    <g id="icon-edgegate">
+      <rect x="2" y="4" width="20" height="16" rx="3" fill="#4DA3FF" stroke="none"/>
+      <circle cx="8" cy="12" r="2" fill="white"/>
+      <circle cx="12" cy="12" r="2" fill="white"/>
+      <circle cx="16" cy="12" r="2" fill="white"/>
+    </g>
+    
+    <g id="icon-polycore">
+      <circle cx="12" cy="12" r="10" fill="#FF7A5C" stroke="none"/>
+      <circle cx="8" cy="10" r="2" fill="white"/>
+      <circle cx="16" cy="10" r="2" fill="white"/>
+      <path d="M 8 14 Q 12 16 16 14" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+    
+    <g id="icon-edgerelay">
+      <rect x="4" y="6" width="16" height="12" rx="2" fill="#22C1C3" stroke="none"/>
+      <path d="M 6 10 L 10 10 M 14 10 L 18 10 M 6 14 L 10 14 M 14 14 L 18 14" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    
+    <g id="icon-edgepop">
+      <rect x="2" y="4" width="20" height="16" rx="3" fill="#4DA3FF" stroke="none"/>
+      <circle cx="12" cy="12" r="4" fill="white"/>
+      <circle cx="12" cy="12" r="2" fill="#4DA3FF"/>
+    </g>
+    
+    <g id="icon-streamcaster">
+      <rect x="4" y="6" width="16" height="12" rx="2" fill="#FFC83D" stroke="none"/>
+      <polygon points="9,10 15,10 15,14 9,14" fill="white"/>
+      <circle cx="12" cy="12" r="1.5" fill="#FFC83D"/>
+    </g>
+    
+    <g id="icon-roomdirectory">
+      <rect x="4" y="4" width="16" height="16" rx="3" fill="#9E9E9E" stroke="none"/>
+      <rect x="7" y="7" width="10" height="10" rx="1" fill="white"/>
+      <path d="M 9 9 L 13 9 M 9 12 L 13 12 M 9 15 L 13 15" stroke="#9E9E9E" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    
+    <!-- Concept Icons (24×24) -->
+    <g id="icon-room">
+      <rect x="4" y="6" width="16" height="12" rx="2" fill="#22C1C3" stroke="none"/>
+      <circle cx="9" cy="11" r="2" fill="white"/>
+      <circle cx="15" cy="11" r="2" fill="white"/>
+    </g>
+    
+    <g id="icon-participant">
+      <circle cx="12" cy="10" r="4" fill="#FF7A5C" stroke="none"/>
+      <path d="M 6 18 Q 12 14 18 18" stroke="#FF7A5C" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+    
+    <g id="icon-program">
+      <rect x="4" y="4" width="16" height="16" rx="3" fill="#FF7A5C" stroke="none"/>
+      <path d="M 8 8 L 12 12 L 16 8" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 8 16 L 12 12 L 16 16" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    
+    <g id="icon-epoch">
+      <circle cx="12" cy="12" r="8" fill="#22C1C3" stroke="none"/>
+      <path d="M 12 4 L 12 8 M 12 16 L 12 20 M 4 12 L 8 12 M 16 12 L 20 12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="12" cy="12" r="2" fill="white"/>
+    </g>
+    
+    <g id="icon-rtp">
+      <rect x="4" y="8" width="16" height="8" rx="2" fill="#4DA3FF" stroke="none"/>
+      <path d="M 6 10 L 10 10 M 14 10 L 18 10 M 6 14 L 10 14 M 14 14 L 18 14" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    
+    <g id="icon-webrtc">
+      <circle cx="12" cy="12" r="8" fill="#4DA3FF" stroke="none"/>
+      <path d="M 8 8 L 16 16 M 16 8 L 8 16" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    
+    <g id="icon-rtmp">
+      <rect x="4" y="6" width="16" height="12" rx="2" fill="#FFC83D" stroke="none"/>
+      <polygon points="8,10 14,10 14,14 8,14" fill="white"/>
+    </g>
+    
+    <g id="icon-metrics">
+      <rect x="4" y="4" width="16" height="16" rx="2" fill="#9E9E9E" stroke="none"/>
+      <path d="M 6 16 L 9 12 L 12 14 L 15 8 L 18 10" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </defs>
+</svg>
