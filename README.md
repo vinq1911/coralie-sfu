@@ -67,7 +67,7 @@
 4. **Run locally**:
    ```bash
    # Option A: Docker Compose (all services in containers)
-   make run-all
+   make dev-up
    
    # Option B: Local processes (easier for development)
    make run-dev
@@ -82,7 +82,8 @@
 - `make build-<svc>` - Build a specific service (e.g., `make build-edgegate`)
 - `make build-all` - Build all services
 - `make run-<svc>` - Run a service locally
-- `make run-all` - Start all services via docker-compose
+- `make dev-up` - Start all services via docker-compose and wait for readiness
+- `make dev-reload` - Rebuild and restart all docker-compose services with latest images
 - `make docker-build-<svc>` - Build Docker image for a service
 - `make docker-push-<svc>` - Push Docker image to registry
 - `make kill-<svc>` - Kill a running local service instance

@@ -119,7 +119,7 @@ make build-edgegate
 Start all services:
 
 ```bash
-make run-all
+make dev-up
 # Or: docker-compose up -d
 ```
 
@@ -311,7 +311,7 @@ make test
 
 1. Start all services:
    ```bash
-   make run-all
+   make dev-up
    ```
 
 2. Run integration tests (if available):

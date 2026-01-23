@@ -50,9 +50,11 @@ build-%: ## Build a specific service (e.g., make build-edgegate)
 	@$(MAKE) -C submodules/$* build
 
 # Run targets
-.PHONY: run-all
-run-all: ## Start all services via docker-compose
-	docker-compose up -d
+.PHONY: dev-reload
+dev-reload: docker-build-all ## Rebuild and restart all docker-compose services with latest images
+	@echo "Rebuilding and restarting all services..."
+	docker-compose up -d --force-recreate
+	@echo "All services reloaded with latest images"
 
 # Dev orchestration targets
 .PHONY: dev-up
@@ -113,7 +115,7 @@ dev-all: ## Print instructions for running all services in dev mode
 	done
 	@echo ""
 	@echo "Option 3: Use docker-compose for full stack"
-	@echo "  make run-all"
+	@echo "  make dev-up"
 
 # Docker targets
 .PHONY: docker-build-all
@@ -122,9 +124,15 @@ docker-build-all: $(addprefix docker-build-,$(SERVICES)) ## Build Docker images 
 .PHONY: docker-build-%
 docker-build-%: ## Build Docker image for a service (e.g., make docker-build-edgegate)
 	@echo "Building Docker image for $*..."
-	@$(MAKE) -C submodules/$* docker-build \
-		DOCKER_REGISTRY=$(DOCKER_REGISTRY) \
-		DOCKER_TAG=$(DOCKER_TAG)
+	@if [ -z "$(DOCKER_REGISTRY)" ]; then \
+		echo "Error: DOCKER_REGISTRY not set"; \
+		exit 1; \
+	fi
+	@if [ -z "$(DOCKER_TAG)" ]; then \
+		echo "Error: DOCKER_TAG not set"; \
+		exit 1; \
+	fi
+	docker build -f submodules/$*/Dockerfile -t $(DOCKER_REGISTRY)/coralie-sfu-$*:$(DOCKER_TAG) .
 
 .PHONY: docker-push-all
 docker-push-all: $(addprefix docker-push-,$(SERVICES)) ## Push Docker images for all services
