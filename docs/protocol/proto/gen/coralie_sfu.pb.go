@@ -30,6 +30,228 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// ServiceType enum for instance service types.
+type ServiceType int32
+
+const (
+	ServiceType_SERVICE_TYPE_UNSPECIFIED   ServiceType = 0
+	ServiceType_SERVICE_TYPE_EDGEGATE      ServiceType = 1
+	ServiceType_SERVICE_TYPE_POLYCORE      ServiceType = 2
+	ServiceType_SERVICE_TYPE_EDGERELAY     ServiceType = 3
+	ServiceType_SERVICE_TYPE_EDGEPOP       ServiceType = 4
+	ServiceType_SERVICE_TYPE_STREAMCASTER  ServiceType = 5
+	ServiceType_SERVICE_TYPE_ROOMDIRECTORY ServiceType = 6
+)
+
+// Enum value maps for ServiceType.
+var (
+	ServiceType_name = map[int32]string{
+		0: "SERVICE_TYPE_UNSPECIFIED",
+		1: "SERVICE_TYPE_EDGEGATE",
+		2: "SERVICE_TYPE_POLYCORE",
+		3: "SERVICE_TYPE_EDGERELAY",
+		4: "SERVICE_TYPE_EDGEPOP",
+		5: "SERVICE_TYPE_STREAMCASTER",
+		6: "SERVICE_TYPE_ROOMDIRECTORY",
+	}
+	ServiceType_value = map[string]int32{
+		"SERVICE_TYPE_UNSPECIFIED":   0,
+		"SERVICE_TYPE_EDGEGATE":      1,
+		"SERVICE_TYPE_POLYCORE":      2,
+		"SERVICE_TYPE_EDGERELAY":     3,
+		"SERVICE_TYPE_EDGEPOP":       4,
+		"SERVICE_TYPE_STREAMCASTER":  5,
+		"SERVICE_TYPE_ROOMDIRECTORY": 6,
+	}
+)
+
+func (x ServiceType) Enum() *ServiceType {
+	p := new(ServiceType)
+	*p = x
+	return p
+}
+
+func (x ServiceType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ServiceType) Descriptor() protoreflect.EnumDescriptor {
+	return file_coralie_sfu_proto_enumTypes[0].Descriptor()
+}
+
+func (ServiceType) Type() protoreflect.EnumType {
+	return &file_coralie_sfu_proto_enumTypes[0]
+}
+
+func (x ServiceType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ServiceType.Descriptor instead.
+func (ServiceType) EnumDescriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{0}
+}
+
+// LogLevel enum for SetLogLevel.
+type LogLevel int32
+
+const (
+	LogLevel_LOG_LEVEL_UNSPECIFIED LogLevel = 0
+	LogLevel_LOG_LEVEL_DEBUG       LogLevel = 1
+	LogLevel_LOG_LEVEL_INFO        LogLevel = 2
+	LogLevel_LOG_LEVEL_WARN        LogLevel = 3
+	LogLevel_LOG_LEVEL_ERROR       LogLevel = 4
+)
+
+// Enum value maps for LogLevel.
+var (
+	LogLevel_name = map[int32]string{
+		0: "LOG_LEVEL_UNSPECIFIED",
+		1: "LOG_LEVEL_DEBUG",
+		2: "LOG_LEVEL_INFO",
+		3: "LOG_LEVEL_WARN",
+		4: "LOG_LEVEL_ERROR",
+	}
+	LogLevel_value = map[string]int32{
+		"LOG_LEVEL_UNSPECIFIED": 0,
+		"LOG_LEVEL_DEBUG":       1,
+		"LOG_LEVEL_INFO":        2,
+		"LOG_LEVEL_WARN":        3,
+		"LOG_LEVEL_ERROR":       4,
+	}
+)
+
+func (x LogLevel) Enum() *LogLevel {
+	p := new(LogLevel)
+	*p = x
+	return p
+}
+
+func (x LogLevel) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (LogLevel) Descriptor() protoreflect.EnumDescriptor {
+	return file_coralie_sfu_proto_enumTypes[1].Descriptor()
+}
+
+func (LogLevel) Type() protoreflect.EnumType {
+	return &file_coralie_sfu_proto_enumTypes[1]
+}
+
+func (x LogLevel) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use LogLevel.Descriptor instead.
+func (LogLevel) EnumDescriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{1}
+}
+
+type InstanceEvent_EventType int32
+
+const (
+	InstanceEvent_EVENT_TYPE_UNSPECIFIED InstanceEvent_EventType = 0
+	InstanceEvent_EVENT_TYPE_UPSERT      InstanceEvent_EventType = 1 // Instance registered or updated
+	InstanceEvent_EVENT_TYPE_DELETE      InstanceEvent_EventType = 2 // Instance explicitly deleted
+	InstanceEvent_EVENT_TYPE_STALE       InstanceEvent_EventType = 3 // Instance expired (TTL)
+)
+
+// Enum value maps for InstanceEvent_EventType.
+var (
+	InstanceEvent_EventType_name = map[int32]string{
+		0: "EVENT_TYPE_UNSPECIFIED",
+		1: "EVENT_TYPE_UPSERT",
+		2: "EVENT_TYPE_DELETE",
+		3: "EVENT_TYPE_STALE",
+	}
+	InstanceEvent_EventType_value = map[string]int32{
+		"EVENT_TYPE_UNSPECIFIED": 0,
+		"EVENT_TYPE_UPSERT":      1,
+		"EVENT_TYPE_DELETE":      2,
+		"EVENT_TYPE_STALE":       3,
+	}
+)
+
+func (x InstanceEvent_EventType) Enum() *InstanceEvent_EventType {
+	p := new(InstanceEvent_EventType)
+	*p = x
+	return p
+}
+
+func (x InstanceEvent_EventType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (InstanceEvent_EventType) Descriptor() protoreflect.EnumDescriptor {
+	return file_coralie_sfu_proto_enumTypes[2].Descriptor()
+}
+
+func (InstanceEvent_EventType) Type() protoreflect.EnumType {
+	return &file_coralie_sfu_proto_enumTypes[2]
+}
+
+func (x InstanceEvent_EventType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use InstanceEvent_EventType.Descriptor instead.
+func (InstanceEvent_EventType) EnumDescriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{16, 0}
+}
+
+type StatusEvent_EventType int32
+
+const (
+	StatusEvent_EVENT_TYPE_UNSPECIFIED       StatusEvent_EventType = 0
+	StatusEvent_EVENT_TYPE_DRAINING          StatusEvent_EventType = 1 // Instance entered draining state
+	StatusEvent_EVENT_TYPE_RESUMED           StatusEvent_EventType = 2 // Instance resumed (exited draining)
+	StatusEvent_EVENT_TYPE_LOG_LEVEL_CHANGED StatusEvent_EventType = 3 // Log level changed
+)
+
+// Enum value maps for StatusEvent_EventType.
+var (
+	StatusEvent_EventType_name = map[int32]string{
+		0: "EVENT_TYPE_UNSPECIFIED",
+		1: "EVENT_TYPE_DRAINING",
+		2: "EVENT_TYPE_RESUMED",
+		3: "EVENT_TYPE_LOG_LEVEL_CHANGED",
+	}
+	StatusEvent_EventType_value = map[string]int32{
+		"EVENT_TYPE_UNSPECIFIED":       0,
+		"EVENT_TYPE_DRAINING":          1,
+		"EVENT_TYPE_RESUMED":           2,
+		"EVENT_TYPE_LOG_LEVEL_CHANGED": 3,
+	}
+)
+
+func (x StatusEvent_EventType) Enum() *StatusEvent_EventType {
+	p := new(StatusEvent_EventType)
+	*p = x
+	return p
+}
+
+func (x StatusEvent_EventType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (StatusEvent_EventType) Descriptor() protoreflect.EnumDescriptor {
+	return file_coralie_sfu_proto_enumTypes[3].Descriptor()
+}
+
+func (StatusEvent_EventType) Type() protoreflect.EnumType {
+	return &file_coralie_sfu_proto_enumTypes[3]
+}
+
+func (x StatusEvent_EventType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use StatusEvent_EventType.Descriptor instead.
+func (StatusEvent_EventType) EnumDescriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{38, 0}
+}
+
 // ProgramKey uniquely identifies a program stream within a room.
 type ProgramKey struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -866,6 +1088,1278 @@ func (x *WatchRoomResponse) GetActive() bool {
 	return false
 }
 
+// InstanceInfo describes a service instance.
+type InstanceInfo struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId      string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`                                                             // UUID string
+	ServiceType     ServiceType            `protobuf:"varint,2,opt,name=service_type,json=serviceType,proto3,enum=coralie.sfu.v1.ServiceType" json:"service_type,omitempty"`                         // Service type enum
+	Version         string                 `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`                                                                                     // Version string
+	StartedAtUnixMs int64                  `protobuf:"varint,4,opt,name=started_at_unix_ms,json=startedAtUnixMs,proto3" json:"started_at_unix_ms,omitempty"`                                         // Start timestamp in milliseconds
+	AdvertisedAddrs []string               `protobuf:"bytes,5,rep,name=advertised_addrs,json=advertisedAddrs,proto3" json:"advertised_addrs,omitempty"`                                              // Advertised addresses
+	NodeId          string                 `protobuf:"bytes,6,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`                                                                         // Node identifier
+	Capabilities    map[string]string      `protobuf:"bytes,7,rep,name=capabilities,proto3" json:"capabilities,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // Capability key-value pairs
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *InstanceInfo) Reset() {
+	*x = InstanceInfo{}
+	mi := &file_coralie_sfu_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceInfo) ProtoMessage() {}
+
+func (x *InstanceInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceInfo.ProtoReflect.Descriptor instead.
+func (*InstanceInfo) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *InstanceInfo) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *InstanceInfo) GetServiceType() ServiceType {
+	if x != nil {
+		return x.ServiceType
+	}
+	return ServiceType_SERVICE_TYPE_UNSPECIFIED
+}
+
+func (x *InstanceInfo) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *InstanceInfo) GetStartedAtUnixMs() int64 {
+	if x != nil {
+		return x.StartedAtUnixMs
+	}
+	return 0
+}
+
+func (x *InstanceInfo) GetAdvertisedAddrs() []string {
+	if x != nil {
+		return x.AdvertisedAddrs
+	}
+	return nil
+}
+
+func (x *InstanceInfo) GetNodeId() string {
+	if x != nil {
+		return x.NodeId
+	}
+	return ""
+}
+
+func (x *InstanceInfo) GetCapabilities() map[string]string {
+	if x != nil {
+		return x.Capabilities
+	}
+	return nil
+}
+
+// InstanceStats contains runtime statistics for an instance.
+type InstanceStats struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CpuPct        float64                `protobuf:"fixed64,1,opt,name=cpu_pct,json=cpuPct,proto3" json:"cpu_pct,omitempty"`      // CPU usage percentage
+	MemBytes      uint64                 `protobuf:"varint,2,opt,name=mem_bytes,json=memBytes,proto3" json:"mem_bytes,omitempty"` // Memory usage in bytes
+	Rooms         uint32                 `protobuf:"varint,3,opt,name=rooms,proto3" json:"rooms,omitempty"`                       // Number of rooms
+	Publishers    uint32                 `protobuf:"varint,4,opt,name=publishers,proto3" json:"publishers,omitempty"`             // Number of publishers
+	Viewers       uint32                 `protobuf:"varint,5,opt,name=viewers,proto3" json:"viewers,omitempty"`                   // Number of viewers
+	RxBps         uint64                 `protobuf:"varint,6,opt,name=rx_bps,json=rxBps,proto3" json:"rx_bps,omitempty"`          // Receive bitrate (bits per second)
+	TxBps         uint64                 `protobuf:"varint,7,opt,name=tx_bps,json=txBps,proto3" json:"tx_bps,omitempty"`          // Transmit bitrate (bits per second)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstanceStats) Reset() {
+	*x = InstanceStats{}
+	mi := &file_coralie_sfu_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceStats) ProtoMessage() {}
+
+func (x *InstanceStats) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceStats.ProtoReflect.Descriptor instead.
+func (*InstanceStats) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *InstanceStats) GetCpuPct() float64 {
+	if x != nil {
+		return x.CpuPct
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetMemBytes() uint64 {
+	if x != nil {
+		return x.MemBytes
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetRooms() uint32 {
+	if x != nil {
+		return x.Rooms
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetPublishers() uint32 {
+	if x != nil {
+		return x.Publishers
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetViewers() uint32 {
+	if x != nil {
+		return x.Viewers
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetRxBps() uint64 {
+	if x != nil {
+		return x.RxBps
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetTxBps() uint64 {
+	if x != nil {
+		return x.TxBps
+	}
+	return 0
+}
+
+// InstanceEvent represents an instance registry event.
+type InstanceEvent struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	EventType     InstanceEvent_EventType `protobuf:"varint,1,opt,name=event_type,json=eventType,proto3,enum=coralie.sfu.v1.InstanceEvent_EventType" json:"event_type,omitempty"`
+	Instance      *InstanceInfo           `protobuf:"bytes,2,opt,name=instance,proto3" json:"instance,omitempty"`
+	Stats         *InstanceStats          `protobuf:"bytes,3,opt,name=stats,proto3" json:"stats,omitempty"` // Present for UPSERT events
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstanceEvent) Reset() {
+	*x = InstanceEvent{}
+	mi := &file_coralie_sfu_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceEvent) ProtoMessage() {}
+
+func (x *InstanceEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceEvent.ProtoReflect.Descriptor instead.
+func (*InstanceEvent) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *InstanceEvent) GetEventType() InstanceEvent_EventType {
+	if x != nil {
+		return x.EventType
+	}
+	return InstanceEvent_EVENT_TYPE_UNSPECIFIED
+}
+
+func (x *InstanceEvent) GetInstance() *InstanceInfo {
+	if x != nil {
+		return x.Instance
+	}
+	return nil
+}
+
+func (x *InstanceEvent) GetStats() *InstanceStats {
+	if x != nil {
+		return x.Stats
+	}
+	return nil
+}
+
+type RegisterInstanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Instance      *InstanceInfo          `protobuf:"bytes,1,opt,name=instance,proto3" json:"instance,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegisterInstanceRequest) Reset() {
+	*x = RegisterInstanceRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegisterInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegisterInstanceRequest) ProtoMessage() {}
+
+func (x *RegisterInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegisterInstanceRequest.ProtoReflect.Descriptor instead.
+func (*RegisterInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *RegisterInstanceRequest) GetInstance() *InstanceInfo {
+	if x != nil {
+		return x.Instance
+	}
+	return nil
+}
+
+type RegisterInstanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TtlMs         int64                  `protobuf:"varint,1,opt,name=ttl_ms,json=ttlMs,proto3" json:"ttl_ms,omitempty"` // TTL in milliseconds
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegisterInstanceResponse) Reset() {
+	*x = RegisterInstanceResponse{}
+	mi := &file_coralie_sfu_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegisterInstanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegisterInstanceResponse) ProtoMessage() {}
+
+func (x *RegisterInstanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegisterInstanceResponse.ProtoReflect.Descriptor instead.
+func (*RegisterInstanceResponse) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *RegisterInstanceResponse) GetTtlMs() int64 {
+	if x != nil {
+		return x.TtlMs
+	}
+	return 0
+}
+
+type HeartbeatRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Stats         *InstanceStats         `protobuf:"bytes,2,opt,name=stats,proto3" json:"stats,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HeartbeatRequest) Reset() {
+	*x = HeartbeatRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HeartbeatRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HeartbeatRequest) ProtoMessage() {}
+
+func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HeartbeatRequest.ProtoReflect.Descriptor instead.
+func (*HeartbeatRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *HeartbeatRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *HeartbeatRequest) GetStats() *InstanceStats {
+	if x != nil {
+		return x.Stats
+	}
+	return nil
+}
+
+type HeartbeatResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TtlMs         int64                  `protobuf:"varint,1,opt,name=ttl_ms,json=ttlMs,proto3" json:"ttl_ms,omitempty"` // New TTL in milliseconds
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HeartbeatResponse) Reset() {
+	*x = HeartbeatResponse{}
+	mi := &file_coralie_sfu_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HeartbeatResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HeartbeatResponse) ProtoMessage() {}
+
+func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HeartbeatResponse.ProtoReflect.Descriptor instead.
+func (*HeartbeatResponse) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *HeartbeatResponse) GetTtlMs() int64 {
+	if x != nil {
+		return x.TtlMs
+	}
+	return 0
+}
+
+type UnregisterInstanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnregisterInstanceRequest) Reset() {
+	*x = UnregisterInstanceRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnregisterInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnregisterInstanceRequest) ProtoMessage() {}
+
+func (x *UnregisterInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnregisterInstanceRequest.ProtoReflect.Descriptor instead.
+func (*UnregisterInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *UnregisterInstanceRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+type UnregisterInstanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Unregistered  bool                   `protobuf:"varint,1,opt,name=unregistered,proto3" json:"unregistered,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnregisterInstanceResponse) Reset() {
+	*x = UnregisterInstanceResponse{}
+	mi := &file_coralie_sfu_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnregisterInstanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnregisterInstanceResponse) ProtoMessage() {}
+
+func (x *UnregisterInstanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnregisterInstanceResponse.ProtoReflect.Descriptor instead.
+func (*UnregisterInstanceResponse) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *UnregisterInstanceResponse) GetUnregistered() bool {
+	if x != nil {
+		return x.Unregistered
+	}
+	return false
+}
+
+type ListInstancesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceType   ServiceType            `protobuf:"varint,1,opt,name=service_type,json=serviceType,proto3,enum=coralie.sfu.v1.ServiceType" json:"service_type,omitempty"` // Optional: filter by service type (0 = all)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInstancesRequest) Reset() {
+	*x = ListInstancesRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInstancesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInstancesRequest) ProtoMessage() {}
+
+func (x *ListInstancesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInstancesRequest.ProtoReflect.Descriptor instead.
+func (*ListInstancesRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListInstancesRequest) GetServiceType() ServiceType {
+	if x != nil {
+		return x.ServiceType
+	}
+	return ServiceType_SERVICE_TYPE_UNSPECIFIED
+}
+
+type ListInstancesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Instances     []*InstanceEntry       `protobuf:"bytes,1,rep,name=instances,proto3" json:"instances,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInstancesResponse) Reset() {
+	*x = ListInstancesResponse{}
+	mi := &file_coralie_sfu_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInstancesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInstancesResponse) ProtoMessage() {}
+
+func (x *ListInstancesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInstancesResponse.ProtoReflect.Descriptor instead.
+func (*ListInstancesResponse) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ListInstancesResponse) GetInstances() []*InstanceEntry {
+	if x != nil {
+		return x.Instances
+	}
+	return nil
+}
+
+type InstanceEntry struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Instance        *InstanceInfo          `protobuf:"bytes,1,opt,name=instance,proto3" json:"instance,omitempty"`
+	Stats           *InstanceStats         `protobuf:"bytes,2,opt,name=stats,proto3" json:"stats,omitempty"`
+	ExpiresAtUnixMs int64                  `protobuf:"varint,3,opt,name=expires_at_unix_ms,json=expiresAtUnixMs,proto3" json:"expires_at_unix_ms,omitempty"` // Expiration timestamp
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *InstanceEntry) Reset() {
+	*x = InstanceEntry{}
+	mi := &file_coralie_sfu_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceEntry) ProtoMessage() {}
+
+func (x *InstanceEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceEntry.ProtoReflect.Descriptor instead.
+func (*InstanceEntry) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *InstanceEntry) GetInstance() *InstanceInfo {
+	if x != nil {
+		return x.Instance
+	}
+	return nil
+}
+
+func (x *InstanceEntry) GetStats() *InstanceStats {
+	if x != nil {
+		return x.Stats
+	}
+	return nil
+}
+
+func (x *InstanceEntry) GetExpiresAtUnixMs() int64 {
+	if x != nil {
+		return x.ExpiresAtUnixMs
+	}
+	return 0
+}
+
+type WatchInstancesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ServiceType   ServiceType            `protobuf:"varint,1,opt,name=service_type,json=serviceType,proto3,enum=coralie.sfu.v1.ServiceType" json:"service_type,omitempty"` // Optional: filter by service type (0 = all)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchInstancesRequest) Reset() {
+	*x = WatchInstancesRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchInstancesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchInstancesRequest) ProtoMessage() {}
+
+func (x *WatchInstancesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchInstancesRequest.ProtoReflect.Descriptor instead.
+func (*WatchInstancesRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *WatchInstancesRequest) GetServiceType() ServiceType {
+	if x != nil {
+		return x.ServiceType
+	}
+	return ServiceType_SERVICE_TYPE_UNSPECIFIED
+}
+
+type GetInfoRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetInfoRequest) Reset() {
+	*x = GetInfoRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetInfoRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetInfoRequest) ProtoMessage() {}
+
+func (x *GetInfoRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetInfoRequest.ProtoReflect.Descriptor instead.
+func (*GetInfoRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{27}
+}
+
+type GetInfoResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Instance        *InstanceInfo          `protobuf:"bytes,1,opt,name=instance,proto3" json:"instance,omitempty"`                                           // Instance identity
+	Version         string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`                                             // Service version
+	StartedAtUnixMs int64                  `protobuf:"varint,3,opt,name=started_at_unix_ms,json=startedAtUnixMs,proto3" json:"started_at_unix_ms,omitempty"` // Start timestamp
+	UptimeMs        int64                  `protobuf:"varint,4,opt,name=uptime_ms,json=uptimeMs,proto3" json:"uptime_ms,omitempty"`                          // Uptime in milliseconds
+	BuildInfo       string                 `protobuf:"bytes,5,opt,name=build_info,json=buildInfo,proto3" json:"build_info,omitempty"`                        // Optional build information
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GetInfoResponse) Reset() {
+	*x = GetInfoResponse{}
+	mi := &file_coralie_sfu_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetInfoResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetInfoResponse) ProtoMessage() {}
+
+func (x *GetInfoResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetInfoResponse.ProtoReflect.Descriptor instead.
+func (*GetInfoResponse) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *GetInfoResponse) GetInstance() *InstanceInfo {
+	if x != nil {
+		return x.Instance
+	}
+	return nil
+}
+
+func (x *GetInfoResponse) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *GetInfoResponse) GetStartedAtUnixMs() int64 {
+	if x != nil {
+		return x.StartedAtUnixMs
+	}
+	return 0
+}
+
+func (x *GetInfoResponse) GetUptimeMs() int64 {
+	if x != nil {
+		return x.UptimeMs
+	}
+	return 0
+}
+
+func (x *GetInfoResponse) GetBuildInfo() string {
+	if x != nil {
+		return x.BuildInfo
+	}
+	return ""
+}
+
+type GetStatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStatsRequest) Reset() {
+	*x = GetStatsRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStatsRequest) ProtoMessage() {}
+
+func (x *GetStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStatsRequest.ProtoReflect.Descriptor instead.
+func (*GetStatsRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{29}
+}
+
+type GetStatsResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Stats           *InstanceStats         `protobuf:"bytes,1,opt,name=stats,proto3" json:"stats,omitempty"`                                                                                                                       // Standard instance stats
+	ServiceCounters map[string]int64       `protobuf:"bytes,2,rep,name=service_counters,json=serviceCounters,proto3" json:"service_counters,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"` // Service-specific counters
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GetStatsResponse) Reset() {
+	*x = GetStatsResponse{}
+	mi := &file_coralie_sfu_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStatsResponse) ProtoMessage() {}
+
+func (x *GetStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStatsResponse.ProtoReflect.Descriptor instead.
+func (*GetStatsResponse) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *GetStatsResponse) GetStats() *InstanceStats {
+	if x != nil {
+		return x.Stats
+	}
+	return nil
+}
+
+func (x *GetStatsResponse) GetServiceCounters() map[string]int64 {
+	if x != nil {
+		return x.ServiceCounters
+	}
+	return nil
+}
+
+type SetLogLevelRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Level         LogLevel               `protobuf:"varint,1,opt,name=level,proto3,enum=coralie.sfu.v1.LogLevel" json:"level,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetLogLevelRequest) Reset() {
+	*x = SetLogLevelRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetLogLevelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetLogLevelRequest) ProtoMessage() {}
+
+func (x *SetLogLevelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetLogLevelRequest.ProtoReflect.Descriptor instead.
+func (*SetLogLevelRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *SetLogLevelRequest) GetLevel() LogLevel {
+	if x != nil {
+		return x.Level
+	}
+	return LogLevel_LOG_LEVEL_UNSPECIFIED
+}
+
+type SetLogLevelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PreviousLevel LogLevel               `protobuf:"varint,1,opt,name=previous_level,json=previousLevel,proto3,enum=coralie.sfu.v1.LogLevel" json:"previous_level,omitempty"` // Previous log level
+	CurrentLevel  LogLevel               `protobuf:"varint,2,opt,name=current_level,json=currentLevel,proto3,enum=coralie.sfu.v1.LogLevel" json:"current_level,omitempty"`    // New log level
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetLogLevelResponse) Reset() {
+	*x = SetLogLevelResponse{}
+	mi := &file_coralie_sfu_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetLogLevelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetLogLevelResponse) ProtoMessage() {}
+
+func (x *SetLogLevelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetLogLevelResponse.ProtoReflect.Descriptor instead.
+func (*SetLogLevelResponse) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *SetLogLevelResponse) GetPreviousLevel() LogLevel {
+	if x != nil {
+		return x.PreviousLevel
+	}
+	return LogLevel_LOG_LEVEL_UNSPECIFIED
+}
+
+func (x *SetLogLevelResponse) GetCurrentLevel() LogLevel {
+	if x != nil {
+		return x.CurrentLevel
+	}
+	return LogLevel_LOG_LEVEL_UNSPECIFIED
+}
+
+type DrainRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Reason        string                 `protobuf:"bytes,1,opt,name=reason,proto3" json:"reason,omitempty"` // Optional reason for draining
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DrainRequest) Reset() {
+	*x = DrainRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DrainRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DrainRequest) ProtoMessage() {}
+
+func (x *DrainRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DrainRequest.ProtoReflect.Descriptor instead.
+func (*DrainRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *DrainRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type DrainResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Draining      bool                   `protobuf:"varint,1,opt,name=draining,proto3" json:"draining,omitempty"` // True if instance is now draining
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DrainResponse) Reset() {
+	*x = DrainResponse{}
+	mi := &file_coralie_sfu_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DrainResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DrainResponse) ProtoMessage() {}
+
+func (x *DrainResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DrainResponse.ProtoReflect.Descriptor instead.
+func (*DrainResponse) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *DrainResponse) GetDraining() bool {
+	if x != nil {
+		return x.Draining
+	}
+	return false
+}
+
+type ResumeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumeRequest) Reset() {
+	*x = ResumeRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumeRequest) ProtoMessage() {}
+
+func (x *ResumeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumeRequest.ProtoReflect.Descriptor instead.
+func (*ResumeRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{35}
+}
+
+type ResumeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Resumed       bool                   `protobuf:"varint,1,opt,name=resumed,proto3" json:"resumed,omitempty"` // True if instance is no longer draining
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumeResponse) Reset() {
+	*x = ResumeResponse{}
+	mi := &file_coralie_sfu_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumeResponse) ProtoMessage() {}
+
+func (x *ResumeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumeResponse.ProtoReflect.Descriptor instead.
+func (*ResumeResponse) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *ResumeResponse) GetResumed() bool {
+	if x != nil {
+		return x.Resumed
+	}
+	return false
+}
+
+type WatchStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchStatusRequest) Reset() {
+	*x = WatchStatusRequest{}
+	mi := &file_coralie_sfu_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchStatusRequest) ProtoMessage() {}
+
+func (x *WatchStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchStatusRequest.ProtoReflect.Descriptor instead.
+func (*WatchStatusRequest) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{37}
+}
+
+// StatusEvent represents a status change event.
+type StatusEvent struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	EventType       StatusEvent_EventType  `protobuf:"varint,1,opt,name=event_type,json=eventType,proto3,enum=coralie.sfu.v1.StatusEvent_EventType" json:"event_type,omitempty"`
+	TimestampUnixMs int64                  `protobuf:"varint,2,opt,name=timestamp_unix_ms,json=timestampUnixMs,proto3" json:"timestamp_unix_ms,omitempty"` // Event timestamp
+	Message         string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`                                           // Optional event message
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *StatusEvent) Reset() {
+	*x = StatusEvent{}
+	mi := &file_coralie_sfu_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatusEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatusEvent) ProtoMessage() {}
+
+func (x *StatusEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_coralie_sfu_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatusEvent.ProtoReflect.Descriptor instead.
+func (*StatusEvent) Descriptor() ([]byte, []int) {
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *StatusEvent) GetEventType() StatusEvent_EventType {
+	if x != nil {
+		return x.EventType
+	}
+	return StatusEvent_EVENT_TYPE_UNSPECIFIED
+}
+
+func (x *StatusEvent) GetTimestampUnixMs() int64 {
+	if x != nil {
+		return x.TimestampUnixMs
+	}
+	return 0
+}
+
+func (x *StatusEvent) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 type RegisterProgramFlowRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProgramKey    *ProgramKey            `protobuf:"bytes,1,opt,name=program_key,json=programKey,proto3" json:"program_key,omitempty"`
@@ -878,7 +2372,7 @@ type RegisterProgramFlowRequest struct {
 
 func (x *RegisterProgramFlowRequest) Reset() {
 	*x = RegisterProgramFlowRequest{}
-	mi := &file_coralie_sfu_proto_msgTypes[14]
+	mi := &file_coralie_sfu_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -890,7 +2384,7 @@ func (x *RegisterProgramFlowRequest) String() string {
 func (*RegisterProgramFlowRequest) ProtoMessage() {}
 
 func (x *RegisterProgramFlowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[14]
+	mi := &file_coralie_sfu_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -903,7 +2397,7 @@ func (x *RegisterProgramFlowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterProgramFlowRequest.ProtoReflect.Descriptor instead.
 func (*RegisterProgramFlowRequest) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{14}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *RegisterProgramFlowRequest) GetProgramKey() *ProgramKey {
@@ -944,7 +2438,7 @@ type RegisterProgramFlowResponse struct {
 
 func (x *RegisterProgramFlowResponse) Reset() {
 	*x = RegisterProgramFlowResponse{}
-	mi := &file_coralie_sfu_proto_msgTypes[15]
+	mi := &file_coralie_sfu_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -956,7 +2450,7 @@ func (x *RegisterProgramFlowResponse) String() string {
 func (*RegisterProgramFlowResponse) ProtoMessage() {}
 
 func (x *RegisterProgramFlowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[15]
+	mi := &file_coralie_sfu_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -969,7 +2463,7 @@ func (x *RegisterProgramFlowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterProgramFlowResponse.ProtoReflect.Descriptor instead.
 func (*RegisterProgramFlowResponse) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{15}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *RegisterProgramFlowResponse) GetRegistered() bool {
@@ -996,7 +2490,7 @@ type UnregisterProgramFlowRequest struct {
 
 func (x *UnregisterProgramFlowRequest) Reset() {
 	*x = UnregisterProgramFlowRequest{}
-	mi := &file_coralie_sfu_proto_msgTypes[16]
+	mi := &file_coralie_sfu_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1008,7 +2502,7 @@ func (x *UnregisterProgramFlowRequest) String() string {
 func (*UnregisterProgramFlowRequest) ProtoMessage() {}
 
 func (x *UnregisterProgramFlowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[16]
+	mi := &file_coralie_sfu_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1021,7 +2515,7 @@ func (x *UnregisterProgramFlowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnregisterProgramFlowRequest.ProtoReflect.Descriptor instead.
 func (*UnregisterProgramFlowRequest) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{16}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *UnregisterProgramFlowRequest) GetProgramKey() *ProgramKey {
@@ -1047,7 +2541,7 @@ type UnregisterProgramFlowResponse struct {
 
 func (x *UnregisterProgramFlowResponse) Reset() {
 	*x = UnregisterProgramFlowResponse{}
-	mi := &file_coralie_sfu_proto_msgTypes[17]
+	mi := &file_coralie_sfu_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1059,7 +2553,7 @@ func (x *UnregisterProgramFlowResponse) String() string {
 func (*UnregisterProgramFlowResponse) ProtoMessage() {}
 
 func (x *UnregisterProgramFlowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[17]
+	mi := &file_coralie_sfu_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1072,7 +2566,7 @@ func (x *UnregisterProgramFlowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnregisterProgramFlowResponse.ProtoReflect.Descriptor instead.
 func (*UnregisterProgramFlowResponse) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{17}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *UnregisterProgramFlowResponse) GetUnregistered() bool {
@@ -1091,7 +2585,7 @@ type GetProgramFlowRequest struct {
 
 func (x *GetProgramFlowRequest) Reset() {
 	*x = GetProgramFlowRequest{}
-	mi := &file_coralie_sfu_proto_msgTypes[18]
+	mi := &file_coralie_sfu_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1103,7 +2597,7 @@ func (x *GetProgramFlowRequest) String() string {
 func (*GetProgramFlowRequest) ProtoMessage() {}
 
 func (x *GetProgramFlowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[18]
+	mi := &file_coralie_sfu_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1116,7 +2610,7 @@ func (x *GetProgramFlowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProgramFlowRequest.ProtoReflect.Descriptor instead.
 func (*GetProgramFlowRequest) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{18}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *GetProgramFlowRequest) GetProgramKey() *ProgramKey {
@@ -1140,7 +2634,7 @@ type GetProgramFlowResponse struct {
 
 func (x *GetProgramFlowResponse) Reset() {
 	*x = GetProgramFlowResponse{}
-	mi := &file_coralie_sfu_proto_msgTypes[19]
+	mi := &file_coralie_sfu_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1152,7 +2646,7 @@ func (x *GetProgramFlowResponse) String() string {
 func (*GetProgramFlowResponse) ProtoMessage() {}
 
 func (x *GetProgramFlowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[19]
+	mi := &file_coralie_sfu_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1165,7 +2659,7 @@ func (x *GetProgramFlowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProgramFlowResponse.ProtoReflect.Descriptor instead.
 func (*GetProgramFlowResponse) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{19}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *GetProgramFlowResponse) GetProgramKey() *ProgramKey {
@@ -1221,7 +2715,7 @@ type ListProgramFlowsRequest struct {
 
 func (x *ListProgramFlowsRequest) Reset() {
 	*x = ListProgramFlowsRequest{}
-	mi := &file_coralie_sfu_proto_msgTypes[20]
+	mi := &file_coralie_sfu_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1233,7 +2727,7 @@ func (x *ListProgramFlowsRequest) String() string {
 func (*ListProgramFlowsRequest) ProtoMessage() {}
 
 func (x *ListProgramFlowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[20]
+	mi := &file_coralie_sfu_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1246,7 +2740,7 @@ func (x *ListProgramFlowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProgramFlowsRequest.ProtoReflect.Descriptor instead.
 func (*ListProgramFlowsRequest) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{20}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ListProgramFlowsRequest) GetRoomId() string {
@@ -1280,7 +2774,7 @@ type ListProgramFlowsResponse struct {
 
 func (x *ListProgramFlowsResponse) Reset() {
 	*x = ListProgramFlowsResponse{}
-	mi := &file_coralie_sfu_proto_msgTypes[21]
+	mi := &file_coralie_sfu_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1292,7 +2786,7 @@ func (x *ListProgramFlowsResponse) String() string {
 func (*ListProgramFlowsResponse) ProtoMessage() {}
 
 func (x *ListProgramFlowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[21]
+	mi := &file_coralie_sfu_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1305,7 +2799,7 @@ func (x *ListProgramFlowsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProgramFlowsResponse.ProtoReflect.Descriptor instead.
 func (*ListProgramFlowsResponse) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{21}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ListProgramFlowsResponse) GetFlows() []*ProgramFlowSummary {
@@ -1333,7 +2827,7 @@ type ProgramFlowSummary struct {
 
 func (x *ProgramFlowSummary) Reset() {
 	*x = ProgramFlowSummary{}
-	mi := &file_coralie_sfu_proto_msgTypes[22]
+	mi := &file_coralie_sfu_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1345,7 +2839,7 @@ func (x *ProgramFlowSummary) String() string {
 func (*ProgramFlowSummary) ProtoMessage() {}
 
 func (x *ProgramFlowSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[22]
+	mi := &file_coralie_sfu_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1358,7 +2852,7 @@ func (x *ProgramFlowSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProgramFlowSummary.ProtoReflect.Descriptor instead.
 func (*ProgramFlowSummary) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{22}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ProgramFlowSummary) GetProgramKey() *ProgramKey {
@@ -1393,7 +2887,7 @@ type SubscribeProgramRequest struct {
 
 func (x *SubscribeProgramRequest) Reset() {
 	*x = SubscribeProgramRequest{}
-	mi := &file_coralie_sfu_proto_msgTypes[23]
+	mi := &file_coralie_sfu_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1405,7 +2899,7 @@ func (x *SubscribeProgramRequest) String() string {
 func (*SubscribeProgramRequest) ProtoMessage() {}
 
 func (x *SubscribeProgramRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[23]
+	mi := &file_coralie_sfu_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1418,7 +2912,7 @@ func (x *SubscribeProgramRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscribeProgramRequest.ProtoReflect.Descriptor instead.
 func (*SubscribeProgramRequest) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{23}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *SubscribeProgramRequest) GetRoomId() string {
@@ -1448,7 +2942,7 @@ type SubscribeProgramResponse struct {
 
 func (x *SubscribeProgramResponse) Reset() {
 	*x = SubscribeProgramResponse{}
-	mi := &file_coralie_sfu_proto_msgTypes[24]
+	mi := &file_coralie_sfu_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1460,7 +2954,7 @@ func (x *SubscribeProgramResponse) String() string {
 func (*SubscribeProgramResponse) ProtoMessage() {}
 
 func (x *SubscribeProgramResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[24]
+	mi := &file_coralie_sfu_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1473,7 +2967,7 @@ func (x *SubscribeProgramResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscribeProgramResponse.ProtoReflect.Descriptor instead.
 func (*SubscribeProgramResponse) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{24}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *SubscribeProgramResponse) GetProgramKey() *ProgramKey {
@@ -1521,7 +3015,7 @@ type UpdateSubscriptionRequest struct {
 
 func (x *UpdateSubscriptionRequest) Reset() {
 	*x = UpdateSubscriptionRequest{}
-	mi := &file_coralie_sfu_proto_msgTypes[25]
+	mi := &file_coralie_sfu_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1533,7 +3027,7 @@ func (x *UpdateSubscriptionRequest) String() string {
 func (*UpdateSubscriptionRequest) ProtoMessage() {}
 
 func (x *UpdateSubscriptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[25]
+	mi := &file_coralie_sfu_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1546,7 +3040,7 @@ func (x *UpdateSubscriptionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSubscriptionRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSubscriptionRequest) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{25}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *UpdateSubscriptionRequest) GetRoomId() string {
@@ -1574,7 +3068,7 @@ type UpdateSubscriptionResponse struct {
 
 func (x *UpdateSubscriptionResponse) Reset() {
 	*x = UpdateSubscriptionResponse{}
-	mi := &file_coralie_sfu_proto_msgTypes[26]
+	mi := &file_coralie_sfu_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1586,7 +3080,7 @@ func (x *UpdateSubscriptionResponse) String() string {
 func (*UpdateSubscriptionResponse) ProtoMessage() {}
 
 func (x *UpdateSubscriptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[26]
+	mi := &file_coralie_sfu_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1599,7 +3093,7 @@ func (x *UpdateSubscriptionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSubscriptionResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSubscriptionResponse) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{26}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *UpdateSubscriptionResponse) GetLadder() []*RenditionMeta {
@@ -1632,7 +3126,7 @@ type UnsubscribeRequest struct {
 
 func (x *UnsubscribeRequest) Reset() {
 	*x = UnsubscribeRequest{}
-	mi := &file_coralie_sfu_proto_msgTypes[27]
+	mi := &file_coralie_sfu_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1644,7 +3138,7 @@ func (x *UnsubscribeRequest) String() string {
 func (*UnsubscribeRequest) ProtoMessage() {}
 
 func (x *UnsubscribeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[27]
+	mi := &file_coralie_sfu_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1657,7 +3151,7 @@ func (x *UnsubscribeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnsubscribeRequest.ProtoReflect.Descriptor instead.
 func (*UnsubscribeRequest) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{27}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *UnsubscribeRequest) GetRoomId() string {
@@ -1676,7 +3170,7 @@ type UnsubscribeResponse struct {
 
 func (x *UnsubscribeResponse) Reset() {
 	*x = UnsubscribeResponse{}
-	mi := &file_coralie_sfu_proto_msgTypes[28]
+	mi := &file_coralie_sfu_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1688,7 +3182,7 @@ func (x *UnsubscribeResponse) String() string {
 func (*UnsubscribeResponse) ProtoMessage() {}
 
 func (x *UnsubscribeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[28]
+	mi := &file_coralie_sfu_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1701,7 +3195,7 @@ func (x *UnsubscribeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnsubscribeResponse.ProtoReflect.Descriptor instead.
 func (*UnsubscribeResponse) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{28}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *UnsubscribeResponse) GetUnsubscribed() bool {
@@ -1720,7 +3214,7 @@ type WatchSubscriptionRequest struct {
 
 func (x *WatchSubscriptionRequest) Reset() {
 	*x = WatchSubscriptionRequest{}
-	mi := &file_coralie_sfu_proto_msgTypes[29]
+	mi := &file_coralie_sfu_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1732,7 +3226,7 @@ func (x *WatchSubscriptionRequest) String() string {
 func (*WatchSubscriptionRequest) ProtoMessage() {}
 
 func (x *WatchSubscriptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[29]
+	mi := &file_coralie_sfu_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1745,7 +3239,7 @@ func (x *WatchSubscriptionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchSubscriptionRequest.ProtoReflect.Descriptor instead.
 func (*WatchSubscriptionRequest) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{29}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *WatchSubscriptionRequest) GetRoomId() string {
@@ -1766,7 +3260,7 @@ type WatchSubscriptionResponse struct {
 
 func (x *WatchSubscriptionResponse) Reset() {
 	*x = WatchSubscriptionResponse{}
-	mi := &file_coralie_sfu_proto_msgTypes[30]
+	mi := &file_coralie_sfu_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1778,7 +3272,7 @@ func (x *WatchSubscriptionResponse) String() string {
 func (*WatchSubscriptionResponse) ProtoMessage() {}
 
 func (x *WatchSubscriptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_coralie_sfu_proto_msgTypes[30]
+	mi := &file_coralie_sfu_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1791,7 +3285,7 @@ func (x *WatchSubscriptionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchSubscriptionResponse.ProtoReflect.Descriptor instead.
 func (*WatchSubscriptionResponse) Descriptor() ([]byte, []int) {
-	return file_coralie_sfu_proto_rawDescGZIP(), []int{30}
+	return file_coralie_sfu_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *WatchSubscriptionResponse) GetProgramKey() *ProgramKey {
@@ -1878,7 +3372,102 @@ const file_coralie_sfu_proto_rawDesc = "" +
 	"\x05epoch\x18\x03 \x01(\tR\x05epoch\x12\x1d\n" +
 	"\n" +
 	"expires_at\x18\x04 \x01(\x03R\texpiresAt\x12\x16\n" +
-	"\x06active\x18\x05 \x01(\bR\x06active\"\x8c\x02\n" +
+	"\x06active\x18\x05 \x01(\bR\x06active\"\x8f\x03\n" +
+	"\fInstanceInfo\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12>\n" +
+	"\fservice_type\x18\x02 \x01(\x0e2\x1b.coralie.sfu.v1.ServiceTypeR\vserviceType\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\x12+\n" +
+	"\x12started_at_unix_ms\x18\x04 \x01(\x03R\x0fstartedAtUnixMs\x12)\n" +
+	"\x10advertised_addrs\x18\x05 \x03(\tR\x0fadvertisedAddrs\x12\x17\n" +
+	"\anode_id\x18\x06 \x01(\tR\x06nodeId\x12R\n" +
+	"\fcapabilities\x18\a \x03(\v2..coralie.sfu.v1.InstanceInfo.CapabilitiesEntryR\fcapabilities\x1a?\n" +
+	"\x11CapabilitiesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xc3\x01\n" +
+	"\rInstanceStats\x12\x17\n" +
+	"\acpu_pct\x18\x01 \x01(\x01R\x06cpuPct\x12\x1b\n" +
+	"\tmem_bytes\x18\x02 \x01(\x04R\bmemBytes\x12\x14\n" +
+	"\x05rooms\x18\x03 \x01(\rR\x05rooms\x12\x1e\n" +
+	"\n" +
+	"publishers\x18\x04 \x01(\rR\n" +
+	"publishers\x12\x18\n" +
+	"\aviewers\x18\x05 \x01(\rR\aviewers\x12\x15\n" +
+	"\x06rx_bps\x18\x06 \x01(\x04R\x05rxBps\x12\x15\n" +
+	"\x06tx_bps\x18\a \x01(\x04R\x05txBps\"\xb3\x02\n" +
+	"\rInstanceEvent\x12F\n" +
+	"\n" +
+	"event_type\x18\x01 \x01(\x0e2'.coralie.sfu.v1.InstanceEvent.EventTypeR\teventType\x128\n" +
+	"\binstance\x18\x02 \x01(\v2\x1c.coralie.sfu.v1.InstanceInfoR\binstance\x123\n" +
+	"\x05stats\x18\x03 \x01(\v2\x1d.coralie.sfu.v1.InstanceStatsR\x05stats\"k\n" +
+	"\tEventType\x12\x1a\n" +
+	"\x16EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11EVENT_TYPE_UPSERT\x10\x01\x12\x15\n" +
+	"\x11EVENT_TYPE_DELETE\x10\x02\x12\x14\n" +
+	"\x10EVENT_TYPE_STALE\x10\x03\"S\n" +
+	"\x17RegisterInstanceRequest\x128\n" +
+	"\binstance\x18\x01 \x01(\v2\x1c.coralie.sfu.v1.InstanceInfoR\binstance\"1\n" +
+	"\x18RegisterInstanceResponse\x12\x15\n" +
+	"\x06ttl_ms\x18\x01 \x01(\x03R\x05ttlMs\"h\n" +
+	"\x10HeartbeatRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x123\n" +
+	"\x05stats\x18\x02 \x01(\v2\x1d.coralie.sfu.v1.InstanceStatsR\x05stats\"*\n" +
+	"\x11HeartbeatResponse\x12\x15\n" +
+	"\x06ttl_ms\x18\x01 \x01(\x03R\x05ttlMs\"<\n" +
+	"\x19UnregisterInstanceRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\"@\n" +
+	"\x1aUnregisterInstanceResponse\x12\"\n" +
+	"\funregistered\x18\x01 \x01(\bR\funregistered\"V\n" +
+	"\x14ListInstancesRequest\x12>\n" +
+	"\fservice_type\x18\x01 \x01(\x0e2\x1b.coralie.sfu.v1.ServiceTypeR\vserviceType\"T\n" +
+	"\x15ListInstancesResponse\x12;\n" +
+	"\tinstances\x18\x01 \x03(\v2\x1d.coralie.sfu.v1.InstanceEntryR\tinstances\"\xab\x01\n" +
+	"\rInstanceEntry\x128\n" +
+	"\binstance\x18\x01 \x01(\v2\x1c.coralie.sfu.v1.InstanceInfoR\binstance\x123\n" +
+	"\x05stats\x18\x02 \x01(\v2\x1d.coralie.sfu.v1.InstanceStatsR\x05stats\x12+\n" +
+	"\x12expires_at_unix_ms\x18\x03 \x01(\x03R\x0fexpiresAtUnixMs\"W\n" +
+	"\x15WatchInstancesRequest\x12>\n" +
+	"\fservice_type\x18\x01 \x01(\x0e2\x1b.coralie.sfu.v1.ServiceTypeR\vserviceType\"\x10\n" +
+	"\x0eGetInfoRequest\"\xce\x01\n" +
+	"\x0fGetInfoResponse\x128\n" +
+	"\binstance\x18\x01 \x01(\v2\x1c.coralie.sfu.v1.InstanceInfoR\binstance\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12+\n" +
+	"\x12started_at_unix_ms\x18\x03 \x01(\x03R\x0fstartedAtUnixMs\x12\x1b\n" +
+	"\tuptime_ms\x18\x04 \x01(\x03R\buptimeMs\x12\x1d\n" +
+	"\n" +
+	"build_info\x18\x05 \x01(\tR\tbuildInfo\"\x11\n" +
+	"\x0fGetStatsRequest\"\xed\x01\n" +
+	"\x10GetStatsResponse\x123\n" +
+	"\x05stats\x18\x01 \x01(\v2\x1d.coralie.sfu.v1.InstanceStatsR\x05stats\x12`\n" +
+	"\x10service_counters\x18\x02 \x03(\v25.coralie.sfu.v1.GetStatsResponse.ServiceCountersEntryR\x0fserviceCounters\x1aB\n" +
+	"\x14ServiceCountersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\"D\n" +
+	"\x12SetLogLevelRequest\x12.\n" +
+	"\x05level\x18\x01 \x01(\x0e2\x18.coralie.sfu.v1.LogLevelR\x05level\"\x95\x01\n" +
+	"\x13SetLogLevelResponse\x12?\n" +
+	"\x0eprevious_level\x18\x01 \x01(\x0e2\x18.coralie.sfu.v1.LogLevelR\rpreviousLevel\x12=\n" +
+	"\rcurrent_level\x18\x02 \x01(\x0e2\x18.coralie.sfu.v1.LogLevelR\fcurrentLevel\"&\n" +
+	"\fDrainRequest\x12\x16\n" +
+	"\x06reason\x18\x01 \x01(\tR\x06reason\"+\n" +
+	"\rDrainResponse\x12\x1a\n" +
+	"\bdraining\x18\x01 \x01(\bR\bdraining\"\x0f\n" +
+	"\rResumeRequest\"*\n" +
+	"\x0eResumeResponse\x12\x18\n" +
+	"\aresumed\x18\x01 \x01(\bR\aresumed\"\x14\n" +
+	"\x12WatchStatusRequest\"\x95\x02\n" +
+	"\vStatusEvent\x12D\n" +
+	"\n" +
+	"event_type\x18\x01 \x01(\x0e2%.coralie.sfu.v1.StatusEvent.EventTypeR\teventType\x12*\n" +
+	"\x11timestamp_unix_ms\x18\x02 \x01(\x03R\x0ftimestampUnixMs\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"z\n" +
+	"\tEventType\x12\x1a\n" +
+	"\x16EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13EVENT_TYPE_DRAINING\x10\x01\x12\x16\n" +
+	"\x12EVENT_TYPE_RESUMED\x10\x02\x12 \n" +
+	"\x1cEVENT_TYPE_LOG_LEVEL_CHANGED\x10\x03\"\x8c\x02\n" +
 	"\x1aRegisterProgramFlowRequest\x12;\n" +
 	"\vprogram_key\x18\x01 \x01(\v2\x1a.coralie.sfu.v1.ProgramKeyR\n" +
 	"programKey\x12;\n" +
@@ -1955,14 +3544,41 @@ const file_coralie_sfu_proto_rawDesc = "" +
 	"\vprogram_key\x18\x01 \x01(\v2\x1a.coralie.sfu.v1.ProgramKeyR\n" +
 	"programKey\x125\n" +
 	"\x06ladder\x18\x02 \x03(\v2\x1d.coralie.sfu.v1.RenditionMetaR\x06ladder\x12\x16\n" +
-	"\x06active\x18\x03 \x01(\bR\x06active2\xc6\x03\n" +
+	"\x06active\x18\x03 \x01(\bR\x06active*\xd6\x01\n" +
+	"\vServiceType\x12\x1c\n" +
+	"\x18SERVICE_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15SERVICE_TYPE_EDGEGATE\x10\x01\x12\x19\n" +
+	"\x15SERVICE_TYPE_POLYCORE\x10\x02\x12\x1a\n" +
+	"\x16SERVICE_TYPE_EDGERELAY\x10\x03\x12\x18\n" +
+	"\x14SERVICE_TYPE_EDGEPOP\x10\x04\x12\x1d\n" +
+	"\x19SERVICE_TYPE_STREAMCASTER\x10\x05\x12\x1e\n" +
+	"\x1aSERVICE_TYPE_ROOMDIRECTORY\x10\x06*w\n" +
+	"\bLogLevel\x12\x19\n" +
+	"\x15LOG_LEVEL_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fLOG_LEVEL_DEBUG\x10\x01\x12\x12\n" +
+	"\x0eLOG_LEVEL_INFO\x10\x02\x12\x12\n" +
+	"\x0eLOG_LEVEL_WARN\x10\x03\x12\x13\n" +
+	"\x0fLOG_LEVEL_ERROR\x10\x042\xc6\x03\n" +
 	"\rRoomDirectory\x12Y\n" +
 	"\fAcquireLease\x12#.coralie.sfu.v1.AcquireLeaseRequest\x1a$.coralie.sfu.v1.AcquireLeaseResponse\x12S\n" +
 	"\n" +
 	"RenewLease\x12!.coralie.sfu.v1.RenewLeaseRequest\x1a\".coralie.sfu.v1.RenewLeaseResponse\x12Y\n" +
 	"\fReleaseLease\x12#.coralie.sfu.v1.ReleaseLeaseRequest\x1a$.coralie.sfu.v1.ReleaseLeaseResponse\x12V\n" +
 	"\vResolveRoom\x12\".coralie.sfu.v1.ResolveRoomRequest\x1a#.coralie.sfu.v1.ResolveRoomResponse\x12R\n" +
-	"\tWatchRoom\x12 .coralie.sfu.v1.WatchRoomRequest\x1a!.coralie.sfu.v1.WatchRoomResponse0\x012\xd1\x06\n" +
+	"\tWatchRoom\x12 .coralie.sfu.v1.WatchRoomRequest\x1a!.coralie.sfu.v1.WatchRoomResponse0\x012\xf0\x03\n" +
+	"\x10ControlDirectory\x12e\n" +
+	"\x10RegisterInstance\x12'.coralie.sfu.v1.RegisterInstanceRequest\x1a(.coralie.sfu.v1.RegisterInstanceResponse\x12P\n" +
+	"\tHeartbeat\x12 .coralie.sfu.v1.HeartbeatRequest\x1a!.coralie.sfu.v1.HeartbeatResponse\x12k\n" +
+	"\x12UnregisterInstance\x12).coralie.sfu.v1.UnregisterInstanceRequest\x1a*.coralie.sfu.v1.UnregisterInstanceResponse\x12\\\n" +
+	"\rListInstances\x12$.coralie.sfu.v1.ListInstancesRequest\x1a%.coralie.sfu.v1.ListInstancesResponse\x12X\n" +
+	"\x0eWatchInstances\x12%.coralie.sfu.v1.WatchInstancesRequest\x1a\x1d.coralie.sfu.v1.InstanceEvent0\x012\xe4\x03\n" +
+	"\x0eControlService\x12J\n" +
+	"\aGetInfo\x12\x1e.coralie.sfu.v1.GetInfoRequest\x1a\x1f.coralie.sfu.v1.GetInfoResponse\x12M\n" +
+	"\bGetStats\x12\x1f.coralie.sfu.v1.GetStatsRequest\x1a .coralie.sfu.v1.GetStatsResponse\x12V\n" +
+	"\vSetLogLevel\x12\".coralie.sfu.v1.SetLogLevelRequest\x1a#.coralie.sfu.v1.SetLogLevelResponse\x12D\n" +
+	"\x05Drain\x12\x1c.coralie.sfu.v1.DrainRequest\x1a\x1d.coralie.sfu.v1.DrainResponse\x12G\n" +
+	"\x06Resume\x12\x1d.coralie.sfu.v1.ResumeRequest\x1a\x1e.coralie.sfu.v1.ResumeResponse\x12P\n" +
+	"\vWatchStatus\x12\".coralie.sfu.v1.WatchStatusRequest\x1a\x1b.coralie.sfu.v1.StatusEvent0\x012\xd1\x06\n" +
 	"\tEdgeRelay\x12n\n" +
 	"\x13RegisterProgramFlow\x12*.coralie.sfu.v1.RegisterProgramFlowRequest\x1a+.coralie.sfu.v1.RegisterProgramFlowResponse\x12t\n" +
 	"\x15UnregisterProgramFlow\x12,.coralie.sfu.v1.UnregisterProgramFlowRequest\x1a-.coralie.sfu.v1.UnregisterProgramFlowResponse\x12_\n" +
@@ -1987,94 +3603,167 @@ func file_coralie_sfu_proto_rawDescGZIP() []byte {
 	return file_coralie_sfu_proto_rawDescData
 }
 
-var file_coralie_sfu_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_coralie_sfu_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_coralie_sfu_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_coralie_sfu_proto_goTypes = []any{
-	(*ProgramKey)(nil),                    // 0: coralie.sfu.v1.ProgramKey
-	(*RenditionMeta)(nil),                 // 1: coralie.sfu.v1.RenditionMeta
-	(*RtpMapping)(nil),                    // 2: coralie.sfu.v1.RtpMapping
-	(*UdpFlow)(nil),                       // 3: coralie.sfu.v1.UdpFlow
-	(*AcquireLeaseRequest)(nil),           // 4: coralie.sfu.v1.AcquireLeaseRequest
-	(*AcquireLeaseResponse)(nil),          // 5: coralie.sfu.v1.AcquireLeaseResponse
-	(*RenewLeaseRequest)(nil),             // 6: coralie.sfu.v1.RenewLeaseRequest
-	(*RenewLeaseResponse)(nil),            // 7: coralie.sfu.v1.RenewLeaseResponse
-	(*ReleaseLeaseRequest)(nil),           // 8: coralie.sfu.v1.ReleaseLeaseRequest
-	(*ReleaseLeaseResponse)(nil),          // 9: coralie.sfu.v1.ReleaseLeaseResponse
-	(*ResolveRoomRequest)(nil),            // 10: coralie.sfu.v1.ResolveRoomRequest
-	(*ResolveRoomResponse)(nil),           // 11: coralie.sfu.v1.ResolveRoomResponse
-	(*WatchRoomRequest)(nil),              // 12: coralie.sfu.v1.WatchRoomRequest
-	(*WatchRoomResponse)(nil),             // 13: coralie.sfu.v1.WatchRoomResponse
-	(*RegisterProgramFlowRequest)(nil),    // 14: coralie.sfu.v1.RegisterProgramFlowRequest
-	(*RegisterProgramFlowResponse)(nil),   // 15: coralie.sfu.v1.RegisterProgramFlowResponse
-	(*UnregisterProgramFlowRequest)(nil),  // 16: coralie.sfu.v1.UnregisterProgramFlowRequest
-	(*UnregisterProgramFlowResponse)(nil), // 17: coralie.sfu.v1.UnregisterProgramFlowResponse
-	(*GetProgramFlowRequest)(nil),         // 18: coralie.sfu.v1.GetProgramFlowRequest
-	(*GetProgramFlowResponse)(nil),        // 19: coralie.sfu.v1.GetProgramFlowResponse
-	(*ListProgramFlowsRequest)(nil),       // 20: coralie.sfu.v1.ListProgramFlowsRequest
-	(*ListProgramFlowsResponse)(nil),      // 21: coralie.sfu.v1.ListProgramFlowsResponse
-	(*ProgramFlowSummary)(nil),            // 22: coralie.sfu.v1.ProgramFlowSummary
-	(*SubscribeProgramRequest)(nil),       // 23: coralie.sfu.v1.SubscribeProgramRequest
-	(*SubscribeProgramResponse)(nil),      // 24: coralie.sfu.v1.SubscribeProgramResponse
-	(*UpdateSubscriptionRequest)(nil),     // 25: coralie.sfu.v1.UpdateSubscriptionRequest
-	(*UpdateSubscriptionResponse)(nil),    // 26: coralie.sfu.v1.UpdateSubscriptionResponse
-	(*UnsubscribeRequest)(nil),            // 27: coralie.sfu.v1.UnsubscribeRequest
-	(*UnsubscribeResponse)(nil),           // 28: coralie.sfu.v1.UnsubscribeResponse
-	(*WatchSubscriptionRequest)(nil),      // 29: coralie.sfu.v1.WatchSubscriptionRequest
-	(*WatchSubscriptionResponse)(nil),     // 30: coralie.sfu.v1.WatchSubscriptionResponse
+	(ServiceType)(0),                      // 0: coralie.sfu.v1.ServiceType
+	(LogLevel)(0),                         // 1: coralie.sfu.v1.LogLevel
+	(InstanceEvent_EventType)(0),          // 2: coralie.sfu.v1.InstanceEvent.EventType
+	(StatusEvent_EventType)(0),            // 3: coralie.sfu.v1.StatusEvent.EventType
+	(*ProgramKey)(nil),                    // 4: coralie.sfu.v1.ProgramKey
+	(*RenditionMeta)(nil),                 // 5: coralie.sfu.v1.RenditionMeta
+	(*RtpMapping)(nil),                    // 6: coralie.sfu.v1.RtpMapping
+	(*UdpFlow)(nil),                       // 7: coralie.sfu.v1.UdpFlow
+	(*AcquireLeaseRequest)(nil),           // 8: coralie.sfu.v1.AcquireLeaseRequest
+	(*AcquireLeaseResponse)(nil),          // 9: coralie.sfu.v1.AcquireLeaseResponse
+	(*RenewLeaseRequest)(nil),             // 10: coralie.sfu.v1.RenewLeaseRequest
+	(*RenewLeaseResponse)(nil),            // 11: coralie.sfu.v1.RenewLeaseResponse
+	(*ReleaseLeaseRequest)(nil),           // 12: coralie.sfu.v1.ReleaseLeaseRequest
+	(*ReleaseLeaseResponse)(nil),          // 13: coralie.sfu.v1.ReleaseLeaseResponse
+	(*ResolveRoomRequest)(nil),            // 14: coralie.sfu.v1.ResolveRoomRequest
+	(*ResolveRoomResponse)(nil),           // 15: coralie.sfu.v1.ResolveRoomResponse
+	(*WatchRoomRequest)(nil),              // 16: coralie.sfu.v1.WatchRoomRequest
+	(*WatchRoomResponse)(nil),             // 17: coralie.sfu.v1.WatchRoomResponse
+	(*InstanceInfo)(nil),                  // 18: coralie.sfu.v1.InstanceInfo
+	(*InstanceStats)(nil),                 // 19: coralie.sfu.v1.InstanceStats
+	(*InstanceEvent)(nil),                 // 20: coralie.sfu.v1.InstanceEvent
+	(*RegisterInstanceRequest)(nil),       // 21: coralie.sfu.v1.RegisterInstanceRequest
+	(*RegisterInstanceResponse)(nil),      // 22: coralie.sfu.v1.RegisterInstanceResponse
+	(*HeartbeatRequest)(nil),              // 23: coralie.sfu.v1.HeartbeatRequest
+	(*HeartbeatResponse)(nil),             // 24: coralie.sfu.v1.HeartbeatResponse
+	(*UnregisterInstanceRequest)(nil),     // 25: coralie.sfu.v1.UnregisterInstanceRequest
+	(*UnregisterInstanceResponse)(nil),    // 26: coralie.sfu.v1.UnregisterInstanceResponse
+	(*ListInstancesRequest)(nil),          // 27: coralie.sfu.v1.ListInstancesRequest
+	(*ListInstancesResponse)(nil),         // 28: coralie.sfu.v1.ListInstancesResponse
+	(*InstanceEntry)(nil),                 // 29: coralie.sfu.v1.InstanceEntry
+	(*WatchInstancesRequest)(nil),         // 30: coralie.sfu.v1.WatchInstancesRequest
+	(*GetInfoRequest)(nil),                // 31: coralie.sfu.v1.GetInfoRequest
+	(*GetInfoResponse)(nil),               // 32: coralie.sfu.v1.GetInfoResponse
+	(*GetStatsRequest)(nil),               // 33: coralie.sfu.v1.GetStatsRequest
+	(*GetStatsResponse)(nil),              // 34: coralie.sfu.v1.GetStatsResponse
+	(*SetLogLevelRequest)(nil),            // 35: coralie.sfu.v1.SetLogLevelRequest
+	(*SetLogLevelResponse)(nil),           // 36: coralie.sfu.v1.SetLogLevelResponse
+	(*DrainRequest)(nil),                  // 37: coralie.sfu.v1.DrainRequest
+	(*DrainResponse)(nil),                 // 38: coralie.sfu.v1.DrainResponse
+	(*ResumeRequest)(nil),                 // 39: coralie.sfu.v1.ResumeRequest
+	(*ResumeResponse)(nil),                // 40: coralie.sfu.v1.ResumeResponse
+	(*WatchStatusRequest)(nil),            // 41: coralie.sfu.v1.WatchStatusRequest
+	(*StatusEvent)(nil),                   // 42: coralie.sfu.v1.StatusEvent
+	(*RegisterProgramFlowRequest)(nil),    // 43: coralie.sfu.v1.RegisterProgramFlowRequest
+	(*RegisterProgramFlowResponse)(nil),   // 44: coralie.sfu.v1.RegisterProgramFlowResponse
+	(*UnregisterProgramFlowRequest)(nil),  // 45: coralie.sfu.v1.UnregisterProgramFlowRequest
+	(*UnregisterProgramFlowResponse)(nil), // 46: coralie.sfu.v1.UnregisterProgramFlowResponse
+	(*GetProgramFlowRequest)(nil),         // 47: coralie.sfu.v1.GetProgramFlowRequest
+	(*GetProgramFlowResponse)(nil),        // 48: coralie.sfu.v1.GetProgramFlowResponse
+	(*ListProgramFlowsRequest)(nil),       // 49: coralie.sfu.v1.ListProgramFlowsRequest
+	(*ListProgramFlowsResponse)(nil),      // 50: coralie.sfu.v1.ListProgramFlowsResponse
+	(*ProgramFlowSummary)(nil),            // 51: coralie.sfu.v1.ProgramFlowSummary
+	(*SubscribeProgramRequest)(nil),       // 52: coralie.sfu.v1.SubscribeProgramRequest
+	(*SubscribeProgramResponse)(nil),      // 53: coralie.sfu.v1.SubscribeProgramResponse
+	(*UpdateSubscriptionRequest)(nil),     // 54: coralie.sfu.v1.UpdateSubscriptionRequest
+	(*UpdateSubscriptionResponse)(nil),    // 55: coralie.sfu.v1.UpdateSubscriptionResponse
+	(*UnsubscribeRequest)(nil),            // 56: coralie.sfu.v1.UnsubscribeRequest
+	(*UnsubscribeResponse)(nil),           // 57: coralie.sfu.v1.UnsubscribeResponse
+	(*WatchSubscriptionRequest)(nil),      // 58: coralie.sfu.v1.WatchSubscriptionRequest
+	(*WatchSubscriptionResponse)(nil),     // 59: coralie.sfu.v1.WatchSubscriptionResponse
+	nil,                                   // 60: coralie.sfu.v1.InstanceInfo.CapabilitiesEntry
+	nil,                                   // 61: coralie.sfu.v1.GetStatsResponse.ServiceCountersEntry
 }
 var file_coralie_sfu_proto_depIdxs = []int32{
-	0,  // 0: coralie.sfu.v1.RegisterProgramFlowRequest.program_key:type_name -> coralie.sfu.v1.ProgramKey
-	2,  // 1: coralie.sfu.v1.RegisterProgramFlowRequest.rtp_mapping:type_name -> coralie.sfu.v1.RtpMapping
-	3,  // 2: coralie.sfu.v1.RegisterProgramFlowRequest.source_flow:type_name -> coralie.sfu.v1.UdpFlow
-	3,  // 3: coralie.sfu.v1.RegisterProgramFlowRequest.target_flows:type_name -> coralie.sfu.v1.UdpFlow
-	0,  // 4: coralie.sfu.v1.UnregisterProgramFlowRequest.program_key:type_name -> coralie.sfu.v1.ProgramKey
-	0,  // 5: coralie.sfu.v1.GetProgramFlowRequest.program_key:type_name -> coralie.sfu.v1.ProgramKey
-	0,  // 6: coralie.sfu.v1.GetProgramFlowResponse.program_key:type_name -> coralie.sfu.v1.ProgramKey
-	2,  // 7: coralie.sfu.v1.GetProgramFlowResponse.rtp_mapping:type_name -> coralie.sfu.v1.RtpMapping
-	3,  // 8: coralie.sfu.v1.GetProgramFlowResponse.source_flow:type_name -> coralie.sfu.v1.UdpFlow
-	3,  // 9: coralie.sfu.v1.GetProgramFlowResponse.target_flows:type_name -> coralie.sfu.v1.UdpFlow
-	22, // 10: coralie.sfu.v1.ListProgramFlowsResponse.flows:type_name -> coralie.sfu.v1.ProgramFlowSummary
-	0,  // 11: coralie.sfu.v1.ProgramFlowSummary.program_key:type_name -> coralie.sfu.v1.ProgramKey
-	0,  // 12: coralie.sfu.v1.SubscribeProgramResponse.program_key:type_name -> coralie.sfu.v1.ProgramKey
-	1,  // 13: coralie.sfu.v1.SubscribeProgramResponse.ladder:type_name -> coralie.sfu.v1.RenditionMeta
-	2,  // 14: coralie.sfu.v1.SubscribeProgramResponse.rtp_mappings:type_name -> coralie.sfu.v1.RtpMapping
-	3,  // 15: coralie.sfu.v1.SubscribeProgramResponse.udp_flows:type_name -> coralie.sfu.v1.UdpFlow
-	1,  // 16: coralie.sfu.v1.UpdateSubscriptionResponse.ladder:type_name -> coralie.sfu.v1.RenditionMeta
-	2,  // 17: coralie.sfu.v1.UpdateSubscriptionResponse.rtp_mappings:type_name -> coralie.sfu.v1.RtpMapping
-	0,  // 18: coralie.sfu.v1.WatchSubscriptionResponse.program_key:type_name -> coralie.sfu.v1.ProgramKey
-	1,  // 19: coralie.sfu.v1.WatchSubscriptionResponse.ladder:type_name -> coralie.sfu.v1.RenditionMeta
-	4,  // 20: coralie.sfu.v1.RoomDirectory.AcquireLease:input_type -> coralie.sfu.v1.AcquireLeaseRequest
-	6,  // 21: coralie.sfu.v1.RoomDirectory.RenewLease:input_type -> coralie.sfu.v1.RenewLeaseRequest
-	8,  // 22: coralie.sfu.v1.RoomDirectory.ReleaseLease:input_type -> coralie.sfu.v1.ReleaseLeaseRequest
-	10, // 23: coralie.sfu.v1.RoomDirectory.ResolveRoom:input_type -> coralie.sfu.v1.ResolveRoomRequest
-	12, // 24: coralie.sfu.v1.RoomDirectory.WatchRoom:input_type -> coralie.sfu.v1.WatchRoomRequest
-	14, // 25: coralie.sfu.v1.EdgeRelay.RegisterProgramFlow:input_type -> coralie.sfu.v1.RegisterProgramFlowRequest
-	16, // 26: coralie.sfu.v1.EdgeRelay.UnregisterProgramFlow:input_type -> coralie.sfu.v1.UnregisterProgramFlowRequest
-	18, // 27: coralie.sfu.v1.EdgeRelay.GetProgramFlow:input_type -> coralie.sfu.v1.GetProgramFlowRequest
-	20, // 28: coralie.sfu.v1.EdgeRelay.ListProgramFlows:input_type -> coralie.sfu.v1.ListProgramFlowsRequest
-	23, // 29: coralie.sfu.v1.EdgeRelay.SubscribeProgram:input_type -> coralie.sfu.v1.SubscribeProgramRequest
-	25, // 30: coralie.sfu.v1.EdgeRelay.UpdateSubscription:input_type -> coralie.sfu.v1.UpdateSubscriptionRequest
-	27, // 31: coralie.sfu.v1.EdgeRelay.Unsubscribe:input_type -> coralie.sfu.v1.UnsubscribeRequest
-	29, // 32: coralie.sfu.v1.EdgeRelay.WatchSubscription:input_type -> coralie.sfu.v1.WatchSubscriptionRequest
-	23, // 33: coralie.sfu.v1.ProgramSource.SubscribeProgram:input_type -> coralie.sfu.v1.SubscribeProgramRequest
-	5,  // 34: coralie.sfu.v1.RoomDirectory.AcquireLease:output_type -> coralie.sfu.v1.AcquireLeaseResponse
-	7,  // 35: coralie.sfu.v1.RoomDirectory.RenewLease:output_type -> coralie.sfu.v1.RenewLeaseResponse
-	9,  // 36: coralie.sfu.v1.RoomDirectory.ReleaseLease:output_type -> coralie.sfu.v1.ReleaseLeaseResponse
-	11, // 37: coralie.sfu.v1.RoomDirectory.ResolveRoom:output_type -> coralie.sfu.v1.ResolveRoomResponse
-	13, // 38: coralie.sfu.v1.RoomDirectory.WatchRoom:output_type -> coralie.sfu.v1.WatchRoomResponse
-	15, // 39: coralie.sfu.v1.EdgeRelay.RegisterProgramFlow:output_type -> coralie.sfu.v1.RegisterProgramFlowResponse
-	17, // 40: coralie.sfu.v1.EdgeRelay.UnregisterProgramFlow:output_type -> coralie.sfu.v1.UnregisterProgramFlowResponse
-	19, // 41: coralie.sfu.v1.EdgeRelay.GetProgramFlow:output_type -> coralie.sfu.v1.GetProgramFlowResponse
-	21, // 42: coralie.sfu.v1.EdgeRelay.ListProgramFlows:output_type -> coralie.sfu.v1.ListProgramFlowsResponse
-	24, // 43: coralie.sfu.v1.EdgeRelay.SubscribeProgram:output_type -> coralie.sfu.v1.SubscribeProgramResponse
-	26, // 44: coralie.sfu.v1.EdgeRelay.UpdateSubscription:output_type -> coralie.sfu.v1.UpdateSubscriptionResponse
-	28, // 45: coralie.sfu.v1.EdgeRelay.Unsubscribe:output_type -> coralie.sfu.v1.UnsubscribeResponse
-	30, // 46: coralie.sfu.v1.EdgeRelay.WatchSubscription:output_type -> coralie.sfu.v1.WatchSubscriptionResponse
-	24, // 47: coralie.sfu.v1.ProgramSource.SubscribeProgram:output_type -> coralie.sfu.v1.SubscribeProgramResponse
-	34, // [34:48] is the sub-list for method output_type
-	20, // [20:34] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	0,  // 0: coralie.sfu.v1.InstanceInfo.service_type:type_name -> coralie.sfu.v1.ServiceType
+	60, // 1: coralie.sfu.v1.InstanceInfo.capabilities:type_name -> coralie.sfu.v1.InstanceInfo.CapabilitiesEntry
+	2,  // 2: coralie.sfu.v1.InstanceEvent.event_type:type_name -> coralie.sfu.v1.InstanceEvent.EventType
+	18, // 3: coralie.sfu.v1.InstanceEvent.instance:type_name -> coralie.sfu.v1.InstanceInfo
+	19, // 4: coralie.sfu.v1.InstanceEvent.stats:type_name -> coralie.sfu.v1.InstanceStats
+	18, // 5: coralie.sfu.v1.RegisterInstanceRequest.instance:type_name -> coralie.sfu.v1.InstanceInfo
+	19, // 6: coralie.sfu.v1.HeartbeatRequest.stats:type_name -> coralie.sfu.v1.InstanceStats
+	0,  // 7: coralie.sfu.v1.ListInstancesRequest.service_type:type_name -> coralie.sfu.v1.ServiceType
+	29, // 8: coralie.sfu.v1.ListInstancesResponse.instances:type_name -> coralie.sfu.v1.InstanceEntry
+	18, // 9: coralie.sfu.v1.InstanceEntry.instance:type_name -> coralie.sfu.v1.InstanceInfo
+	19, // 10: coralie.sfu.v1.InstanceEntry.stats:type_name -> coralie.sfu.v1.InstanceStats
+	0,  // 11: coralie.sfu.v1.WatchInstancesRequest.service_type:type_name -> coralie.sfu.v1.ServiceType
+	18, // 12: coralie.sfu.v1.GetInfoResponse.instance:type_name -> coralie.sfu.v1.InstanceInfo
+	19, // 13: coralie.sfu.v1.GetStatsResponse.stats:type_name -> coralie.sfu.v1.InstanceStats
+	61, // 14: coralie.sfu.v1.GetStatsResponse.service_counters:type_name -> coralie.sfu.v1.GetStatsResponse.ServiceCountersEntry
+	1,  // 15: coralie.sfu.v1.SetLogLevelRequest.level:type_name -> coralie.sfu.v1.LogLevel
+	1,  // 16: coralie.sfu.v1.SetLogLevelResponse.previous_level:type_name -> coralie.sfu.v1.LogLevel
+	1,  // 17: coralie.sfu.v1.SetLogLevelResponse.current_level:type_name -> coralie.sfu.v1.LogLevel
+	3,  // 18: coralie.sfu.v1.StatusEvent.event_type:type_name -> coralie.sfu.v1.StatusEvent.EventType
+	4,  // 19: coralie.sfu.v1.RegisterProgramFlowRequest.program_key:type_name -> coralie.sfu.v1.ProgramKey
+	6,  // 20: coralie.sfu.v1.RegisterProgramFlowRequest.rtp_mapping:type_name -> coralie.sfu.v1.RtpMapping
+	7,  // 21: coralie.sfu.v1.RegisterProgramFlowRequest.source_flow:type_name -> coralie.sfu.v1.UdpFlow
+	7,  // 22: coralie.sfu.v1.RegisterProgramFlowRequest.target_flows:type_name -> coralie.sfu.v1.UdpFlow
+	4,  // 23: coralie.sfu.v1.UnregisterProgramFlowRequest.program_key:type_name -> coralie.sfu.v1.ProgramKey
+	4,  // 24: coralie.sfu.v1.GetProgramFlowRequest.program_key:type_name -> coralie.sfu.v1.ProgramKey
+	4,  // 25: coralie.sfu.v1.GetProgramFlowResponse.program_key:type_name -> coralie.sfu.v1.ProgramKey
+	6,  // 26: coralie.sfu.v1.GetProgramFlowResponse.rtp_mapping:type_name -> coralie.sfu.v1.RtpMapping
+	7,  // 27: coralie.sfu.v1.GetProgramFlowResponse.source_flow:type_name -> coralie.sfu.v1.UdpFlow
+	7,  // 28: coralie.sfu.v1.GetProgramFlowResponse.target_flows:type_name -> coralie.sfu.v1.UdpFlow
+	51, // 29: coralie.sfu.v1.ListProgramFlowsResponse.flows:type_name -> coralie.sfu.v1.ProgramFlowSummary
+	4,  // 30: coralie.sfu.v1.ProgramFlowSummary.program_key:type_name -> coralie.sfu.v1.ProgramKey
+	4,  // 31: coralie.sfu.v1.SubscribeProgramResponse.program_key:type_name -> coralie.sfu.v1.ProgramKey
+	5,  // 32: coralie.sfu.v1.SubscribeProgramResponse.ladder:type_name -> coralie.sfu.v1.RenditionMeta
+	6,  // 33: coralie.sfu.v1.SubscribeProgramResponse.rtp_mappings:type_name -> coralie.sfu.v1.RtpMapping
+	7,  // 34: coralie.sfu.v1.SubscribeProgramResponse.udp_flows:type_name -> coralie.sfu.v1.UdpFlow
+	5,  // 35: coralie.sfu.v1.UpdateSubscriptionResponse.ladder:type_name -> coralie.sfu.v1.RenditionMeta
+	6,  // 36: coralie.sfu.v1.UpdateSubscriptionResponse.rtp_mappings:type_name -> coralie.sfu.v1.RtpMapping
+	4,  // 37: coralie.sfu.v1.WatchSubscriptionResponse.program_key:type_name -> coralie.sfu.v1.ProgramKey
+	5,  // 38: coralie.sfu.v1.WatchSubscriptionResponse.ladder:type_name -> coralie.sfu.v1.RenditionMeta
+	8,  // 39: coralie.sfu.v1.RoomDirectory.AcquireLease:input_type -> coralie.sfu.v1.AcquireLeaseRequest
+	10, // 40: coralie.sfu.v1.RoomDirectory.RenewLease:input_type -> coralie.sfu.v1.RenewLeaseRequest
+	12, // 41: coralie.sfu.v1.RoomDirectory.ReleaseLease:input_type -> coralie.sfu.v1.ReleaseLeaseRequest
+	14, // 42: coralie.sfu.v1.RoomDirectory.ResolveRoom:input_type -> coralie.sfu.v1.ResolveRoomRequest
+	16, // 43: coralie.sfu.v1.RoomDirectory.WatchRoom:input_type -> coralie.sfu.v1.WatchRoomRequest
+	21, // 44: coralie.sfu.v1.ControlDirectory.RegisterInstance:input_type -> coralie.sfu.v1.RegisterInstanceRequest
+	23, // 45: coralie.sfu.v1.ControlDirectory.Heartbeat:input_type -> coralie.sfu.v1.HeartbeatRequest
+	25, // 46: coralie.sfu.v1.ControlDirectory.UnregisterInstance:input_type -> coralie.sfu.v1.UnregisterInstanceRequest
+	27, // 47: coralie.sfu.v1.ControlDirectory.ListInstances:input_type -> coralie.sfu.v1.ListInstancesRequest
+	30, // 48: coralie.sfu.v1.ControlDirectory.WatchInstances:input_type -> coralie.sfu.v1.WatchInstancesRequest
+	31, // 49: coralie.sfu.v1.ControlService.GetInfo:input_type -> coralie.sfu.v1.GetInfoRequest
+	33, // 50: coralie.sfu.v1.ControlService.GetStats:input_type -> coralie.sfu.v1.GetStatsRequest
+	35, // 51: coralie.sfu.v1.ControlService.SetLogLevel:input_type -> coralie.sfu.v1.SetLogLevelRequest
+	37, // 52: coralie.sfu.v1.ControlService.Drain:input_type -> coralie.sfu.v1.DrainRequest
+	39, // 53: coralie.sfu.v1.ControlService.Resume:input_type -> coralie.sfu.v1.ResumeRequest
+	41, // 54: coralie.sfu.v1.ControlService.WatchStatus:input_type -> coralie.sfu.v1.WatchStatusRequest
+	43, // 55: coralie.sfu.v1.EdgeRelay.RegisterProgramFlow:input_type -> coralie.sfu.v1.RegisterProgramFlowRequest
+	45, // 56: coralie.sfu.v1.EdgeRelay.UnregisterProgramFlow:input_type -> coralie.sfu.v1.UnregisterProgramFlowRequest
+	47, // 57: coralie.sfu.v1.EdgeRelay.GetProgramFlow:input_type -> coralie.sfu.v1.GetProgramFlowRequest
+	49, // 58: coralie.sfu.v1.EdgeRelay.ListProgramFlows:input_type -> coralie.sfu.v1.ListProgramFlowsRequest
+	52, // 59: coralie.sfu.v1.EdgeRelay.SubscribeProgram:input_type -> coralie.sfu.v1.SubscribeProgramRequest
+	54, // 60: coralie.sfu.v1.EdgeRelay.UpdateSubscription:input_type -> coralie.sfu.v1.UpdateSubscriptionRequest
+	56, // 61: coralie.sfu.v1.EdgeRelay.Unsubscribe:input_type -> coralie.sfu.v1.UnsubscribeRequest
+	58, // 62: coralie.sfu.v1.EdgeRelay.WatchSubscription:input_type -> coralie.sfu.v1.WatchSubscriptionRequest
+	52, // 63: coralie.sfu.v1.ProgramSource.SubscribeProgram:input_type -> coralie.sfu.v1.SubscribeProgramRequest
+	9,  // 64: coralie.sfu.v1.RoomDirectory.AcquireLease:output_type -> coralie.sfu.v1.AcquireLeaseResponse
+	11, // 65: coralie.sfu.v1.RoomDirectory.RenewLease:output_type -> coralie.sfu.v1.RenewLeaseResponse
+	13, // 66: coralie.sfu.v1.RoomDirectory.ReleaseLease:output_type -> coralie.sfu.v1.ReleaseLeaseResponse
+	15, // 67: coralie.sfu.v1.RoomDirectory.ResolveRoom:output_type -> coralie.sfu.v1.ResolveRoomResponse
+	17, // 68: coralie.sfu.v1.RoomDirectory.WatchRoom:output_type -> coralie.sfu.v1.WatchRoomResponse
+	22, // 69: coralie.sfu.v1.ControlDirectory.RegisterInstance:output_type -> coralie.sfu.v1.RegisterInstanceResponse
+	24, // 70: coralie.sfu.v1.ControlDirectory.Heartbeat:output_type -> coralie.sfu.v1.HeartbeatResponse
+	26, // 71: coralie.sfu.v1.ControlDirectory.UnregisterInstance:output_type -> coralie.sfu.v1.UnregisterInstanceResponse
+	28, // 72: coralie.sfu.v1.ControlDirectory.ListInstances:output_type -> coralie.sfu.v1.ListInstancesResponse
+	20, // 73: coralie.sfu.v1.ControlDirectory.WatchInstances:output_type -> coralie.sfu.v1.InstanceEvent
+	32, // 74: coralie.sfu.v1.ControlService.GetInfo:output_type -> coralie.sfu.v1.GetInfoResponse
+	34, // 75: coralie.sfu.v1.ControlService.GetStats:output_type -> coralie.sfu.v1.GetStatsResponse
+	36, // 76: coralie.sfu.v1.ControlService.SetLogLevel:output_type -> coralie.sfu.v1.SetLogLevelResponse
+	38, // 77: coralie.sfu.v1.ControlService.Drain:output_type -> coralie.sfu.v1.DrainResponse
+	40, // 78: coralie.sfu.v1.ControlService.Resume:output_type -> coralie.sfu.v1.ResumeResponse
+	42, // 79: coralie.sfu.v1.ControlService.WatchStatus:output_type -> coralie.sfu.v1.StatusEvent
+	44, // 80: coralie.sfu.v1.EdgeRelay.RegisterProgramFlow:output_type -> coralie.sfu.v1.RegisterProgramFlowResponse
+	46, // 81: coralie.sfu.v1.EdgeRelay.UnregisterProgramFlow:output_type -> coralie.sfu.v1.UnregisterProgramFlowResponse
+	48, // 82: coralie.sfu.v1.EdgeRelay.GetProgramFlow:output_type -> coralie.sfu.v1.GetProgramFlowResponse
+	50, // 83: coralie.sfu.v1.EdgeRelay.ListProgramFlows:output_type -> coralie.sfu.v1.ListProgramFlowsResponse
+	53, // 84: coralie.sfu.v1.EdgeRelay.SubscribeProgram:output_type -> coralie.sfu.v1.SubscribeProgramResponse
+	55, // 85: coralie.sfu.v1.EdgeRelay.UpdateSubscription:output_type -> coralie.sfu.v1.UpdateSubscriptionResponse
+	57, // 86: coralie.sfu.v1.EdgeRelay.Unsubscribe:output_type -> coralie.sfu.v1.UnsubscribeResponse
+	59, // 87: coralie.sfu.v1.EdgeRelay.WatchSubscription:output_type -> coralie.sfu.v1.WatchSubscriptionResponse
+	53, // 88: coralie.sfu.v1.ProgramSource.SubscribeProgram:output_type -> coralie.sfu.v1.SubscribeProgramResponse
+	64, // [64:89] is the sub-list for method output_type
+	39, // [39:64] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_coralie_sfu_proto_init() }
@@ -2087,13 +3776,14 @@ func file_coralie_sfu_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_coralie_sfu_proto_rawDesc), len(file_coralie_sfu_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   31,
+			NumEnums:      4,
+			NumMessages:   58,
 			NumExtensions: 0,
-			NumServices:   3,
+			NumServices:   5,
 		},
 		GoTypes:           file_coralie_sfu_proto_goTypes,
 		DependencyIndexes: file_coralie_sfu_proto_depIdxs,
+		EnumInfos:         file_coralie_sfu_proto_enumTypes,
 		MessageInfos:      file_coralie_sfu_proto_msgTypes,
 	}.Build()
 	File_coralie_sfu_proto = out.File

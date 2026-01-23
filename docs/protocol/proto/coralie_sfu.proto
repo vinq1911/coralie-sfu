@@ -231,6 +231,103 @@ message WatchInstancesRequest {
   ServiceType service_type = 1;  // Optional: filter by service type (0 = all)
 }
 
+// ControlService
+// Provides per-instance control endpoints for monitoring and safe operations.
+// Every Coralie SFU service MUST implement this service.
+service ControlService {
+  // GetInfo returns instance identity, version, and uptime.
+  rpc GetInfo(GetInfoRequest) returns (GetInfoResponse);
+
+  // GetStats returns instance statistics and service-specific counters.
+  rpc GetStats(GetStatsRequest) returns (GetStatsResponse);
+
+  // SetLogLevel adjusts logging verbosity (safe operation).
+  rpc SetLogLevel(SetLogLevelRequest) returns (SetLogLevelResponse);
+
+  // Drain marks instance as draining (stops accepting new work).
+  // Safe operation: no destructive actions, only toggles a flag.
+  rpc Drain(DrainRequest) returns (DrainResponse);
+
+  // Resume clears draining flag and resumes accepting new work.
+  rpc Resume(ResumeRequest) returns (ResumeResponse);
+
+  // WatchStatus streams status events (draining state changes, etc.).
+  // Optional but recommended for monitoring.
+  rpc WatchStatus(WatchStatusRequest) returns (stream StatusEvent);
+}
+
+// LogLevel enum for SetLogLevel.
+enum LogLevel {
+  LOG_LEVEL_UNSPECIFIED = 0;
+  LOG_LEVEL_DEBUG = 1;
+  LOG_LEVEL_INFO = 2;
+  LOG_LEVEL_WARN = 3;
+  LOG_LEVEL_ERROR = 4;
+}
+
+message GetInfoRequest {
+  // Empty - returns info for the instance handling the request
+}
+
+message GetInfoResponse {
+  InstanceInfo instance = 1;      // Instance identity
+  string version = 2;             // Service version
+  int64 started_at_unix_ms = 3;   // Start timestamp
+  int64 uptime_ms = 4;            // Uptime in milliseconds
+  string build_info = 5;          // Optional build information
+}
+
+message GetStatsRequest {
+  // Empty - returns stats for the instance handling the request
+}
+
+message GetStatsResponse {
+  InstanceStats stats = 1;                    // Standard instance stats
+  map<string, int64> service_counters = 2;    // Service-specific counters
+}
+
+message SetLogLevelRequest {
+  LogLevel level = 1;
+}
+
+message SetLogLevelResponse {
+  LogLevel previous_level = 1;    // Previous log level
+  LogLevel current_level = 2;     // New log level
+}
+
+message DrainRequest {
+  string reason = 1;  // Optional reason for draining
+}
+
+message DrainResponse {
+  bool draining = 1;  // True if instance is now draining
+}
+
+message ResumeRequest {
+  // Empty - clears draining flag
+}
+
+message ResumeResponse {
+  bool resumed = 1;  // True if instance is no longer draining
+}
+
+message WatchStatusRequest {
+  // Empty - streams all status events
+}
+
+// StatusEvent represents a status change event.
+message StatusEvent {
+  enum EventType {
+    EVENT_TYPE_UNSPECIFIED = 0;
+    EVENT_TYPE_DRAINING = 1;      // Instance entered draining state
+    EVENT_TYPE_RESUMED = 2;       // Instance resumed (exited draining)
+    EVENT_TYPE_LOG_LEVEL_CHANGED = 3;  // Log level changed
+  }
+  EventType event_type = 1;
+  int64 timestamp_unix_ms = 2;   // Event timestamp
+  string message = 3;             // Optional event message
+}
+
 // EdgeRelay Service
 // Manages program feed replication and UDP flow routing.
 service EdgeRelay {
