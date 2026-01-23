@@ -16,31 +16,91 @@
 
 ## Initial Setup
 
-### 1. Clone and Initialize Submodules
+### 1. Clone Repository
 
 ```bash
 # Clone the workdir
 git clone <workdir-repo-url> coralie-sfu-workdir
 cd coralie-sfu-workdir
-
-# Initialize submodules (see make submodules-init for commands)
-make submodules-init
-# Copy and run the printed git submodule add commands
 ```
 
-### 2. Configure Environment
+### 2. Configure Git Authentication for Submodules
+
+**Important**: All submodules use HTTPS URLs and require a GitHub Personal Access Token (PAT) for authentication. This is required because the submodules are private repositories.
+
+#### Create a GitHub PAT
+
+1. Go to GitHub Settings → Developer settings → Personal access tokens → Tokens (classic)
+2. Generate a new token with `repo` scope (full control of private repositories)
+3. Copy the token (you won't be able to see it again)
+
+#### Configure Git to Use PAT
+
+Add the token to your `.env` file:
 
 ```bash
+# Create .env from template
 cp .env.example .env
+
+# Add your GitHub PAT
+echo "GITHUB_TOKEN=your_pat_token_here" >> .env
+```
+
+Then configure git to use the token automatically:
+
+```bash
+# Load token from .env
+source <(grep GITHUB_TOKEN .env | sed 's/^/export /')
+
+# Configure git to automatically inject token for HTTPS GitHub URLs
+# This rewrites https://github.com/ to https://TOKEN@github.com/ automatically
+git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
+
+# Store credentials securely (optional, but recommended)
+git config --global credential.helper store
+echo "https://${GITHUB_TOKEN}@github.com" > ~/.git-credentials
+chmod 600 ~/.git-credentials
+```
+
+**How it works**: Git will automatically rewrite any `https://github.com/...` URL to include your token, so you don't need to embed the token in `.gitmodules` or submodule remotes. The token is stored securely and injected automatically during git operations.
+
+**Verification**: Test that authentication works:
+
+```bash
+# This should work without prompting for credentials
+git ls-remote https://github.com/vinq1911/coralie-sfu-edgegate.git HEAD
+```
+
+### 3. Initialize Submodules
+
+```bash
+# Initialize all submodules
+git submodule update --init --recursive
+
+# Or use the make target (prints commands)
+make submodules-init
+```
+
+**Note**: If you see authentication errors, verify:
+- `GITHUB_TOKEN` is set in `.env`
+- Git URL rewriting is configured (see step 2)
+- The PAT has `repo` scope
+
+### 4. Configure Environment
+
+```bash
 # Edit .env with your local settings
+# Key variables are already documented in .env.example
 ```
 
 Key environment variables:
+- `GITHUB_TOKEN`: GitHub Personal Access Token (required for submodules)
 - `DOCKER_REGISTRY`: Docker registry (default: `reg.r.lastbot.com`)
 - `DOCKER_TAG`: Image tag (default: `0.1.0`)
 - Service ports: `EDGEGATE_HTTP_PORT`, `POLYCORE_HTTP_PORT`, etc.
 - `DEV_MODE`: Set to `1` for development mode
 - `LOG_LEVEL`: `debug`, `info`, `warn`, `error`
+- `ROOM_ID`: Required for PolyCore
 
 ### 3. Build Services
 
@@ -298,6 +358,37 @@ If `make build-<svc>` fails with "submodule not found":
    ```bash
    git submodule update --init --recursive
    ```
+
+### Submodule Authentication Errors
+
+If you see authentication errors when cloning/updating submodules:
+
+1. **Verify GITHUB_TOKEN is set**:
+   ```bash
+   grep GITHUB_TOKEN .env
+   ```
+
+2. **Verify git URL rewriting is configured**:
+   ```bash
+   git config --global --get-regexp "url.*github.com"
+   ```
+   Should show: `url.https://TOKEN@github.com/.insteadof https://github.com/`
+
+3. **Reconfigure if needed**:
+   ```bash
+   source <(grep GITHUB_TOKEN .env | sed 's/^/export /')
+   git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
+   ```
+
+4. **Test authentication**:
+   ```bash
+   git ls-remote https://github.com/vinq1911/coralie-sfu-edgegate.git HEAD
+   ```
+
+5. **If still failing**, check that:
+   - The PAT has `repo` scope (full control of private repositories)
+   - The token hasn't expired
+   - You have access to the `vinq1911` organization repositories
 
 ### Docker Build Fails
 

@@ -24,17 +24,39 @@
 
 ### Initial Setup
 
-1. **Initialize submodules** (after cloning):
+1. **Configure Git Authentication for Submodules**:
+   
+   All submodules use HTTPS URLs and require a GitHub Personal Access Token (PAT) for authentication. Configure git to use your PAT:
+   
+   ```bash
+   # Load GITHUB_TOKEN from .env (create .env from .env.example first)
+   source <(grep GITHUB_TOKEN .env | sed 's/^/export /')
+   
+   # Configure git to automatically inject token for HTTPS GitHub URLs
+   git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
+   
+   # Store credentials securely
+   git config --global credential.helper store
+   echo "https://${GITHUB_TOKEN}@github.com" > ~/.git-credentials
+   chmod 600 ~/.git-credentials
+   ```
+   
+   **Note**: The `GITHUB_TOKEN` must be set in your `.env` file. See `docs/local-dev.md` for detailed setup instructions.
+
+2. **Initialize submodules** (after cloning):
    ```bash
    make submodules-init
    # Copy and run the printed git submodule add commands
+   # Or simply:
+   git submodule update --init --recursive
    ```
 
-2. **Configure environment**:
+3. **Configure environment**:
    ```bash
    cp .env.example .env
    # Edit .env with your settings
    # Note: ROOM_ID is REQUIRED for PolyCore
+   # Note: GITHUB_TOKEN is REQUIRED for submodule access
    ```
 
 3. **Build all services**:
@@ -132,7 +154,7 @@ See `docs/versioning.md` for details.
 
 - [Architecture](docs/architecture.md) - System overview and component interactions
 - [Protocol Specification](docs/protocol/SPEC.md) - ProgramKey/epoch/rungs, UDP backbone, keyframe flow
-- [Local Development](docs/local-dev.md) - Development workflow with docker-compose
+- [Local Development](docs/local-dev.md) - Development workflow with docker-compose and **Git submodule authentication setup**
 - [Kubernetes Deployment](docs/kubernetes-deploy.md) - Kustomize-based deployment guide
 - [Observability](docs/observability.md) - Health checks, metrics, and monitoring
 - [Security](docs/security.md) - Network boundaries and security considerations
@@ -141,6 +163,17 @@ See `docs/versioning.md` for details.
 - [Brand Kit](docs/brand/README.md) - Brand guidelines, design tokens, UI kit, and mascot variants
 - [Review Checklist](docs/review-checklist.md) - PR review checklist for architectural compliance
 - [System Invariants](docs/invariants.md) - Documented invariants for future enforcement
+
+## Git Submodules and Authentication
+
+All service repositories are managed as Git submodules using HTTPS URLs. **A GitHub Personal Access Token (PAT) is required** for authentication when cloning or updating submodules.
+
+**Quick Setup**:
+1. Create a GitHub PAT with `repo` scope
+2. Add `GITHUB_TOKEN=your_token` to `.env`
+3. Configure git: `git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"`
+
+See [Local Development Guide](docs/local-dev.md#2-configure-git-authentication-for-submodules) for detailed instructions.
 
 **Contributing**: See [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) for contribution guidelines and [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) for PR template.
 
