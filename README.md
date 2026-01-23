@@ -131,6 +131,10 @@ See `docs/versioning.md` for details.
 - [Glossary](docs/glossary.md) - Terminology reference
 - [Dependencies](docs/dependencies.md) - Why Pion, libsoxr plans, etc.
 - [Brand Kit](docs/brand/README.md) - Brand guidelines, design tokens, UI kit, and mascot variants
+- [Review Checklist](docs/review-checklist.md) - PR review checklist for architectural compliance
+- [System Invariants](docs/invariants.md) - Documented invariants for future enforcement
+
+**Contributing**: See [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) for contribution guidelines and [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) for PR template.
 
 ## Directory Structure
 

@@ -1,0 +1,217 @@
+# Coralie SFU System Invariants
+
+**Purpose**: Documents invariants that must always hold in the Coralie SFU system. These will be enforced via tests, lints, and runtime assertions in future phases.
+
+**Scope**: Covers media routing, control plane, lifecycle, and performance invariants.
+
+**If you are an AI agent**: These invariants are non-negotiable. Never weaken them without explicit approval. When changing semantics, update this document and related checklists.
+
+## Overview
+
+System invariants are properties that must always hold true. Violations indicate architectural drift or bugs. This document lists invariants that will be enforced programmatically in future phases.
+
+## Media Routing Invariants (Must)
+
+These invariants prevent routing mistakes that cause echo, latency, or architectural violations.
+
+### INV-1: Publisher Never Subscribes to Program Stream
+
+**Invariant**: A publisher (interactive participant) must never subscribe to or receive the PolyCore program stream.
+
+**Rationale**: Program stream includes compositing delay (100-500ms) and contains all publishers, causing echo and self-video issues.
+
+**Enforcement** (future):
+- Unit tests: Verify EdgeGate does not call `SubscribeProgram` on PolyCore
+- Integration tests: Verify publishers receive only peer streams
+- Runtime assert: Check in EdgeGate that program stream is never forwarded to publishers
+- CI check: Grep for forbidden patterns (e.g., `edgeGate.SubscribeProgram`)
+
+### INV-2: Viewer Never Receives Peer Streams from EdgeGate
+
+**Invariant**: A viewer (receive-only participant) must never receive peer streams from EdgeGate.
+
+**Rationale**: Viewers should receive only the program stream via EdgePop. Peer streams are for interactive participants only.
+
+**Enforcement** (future):
+- Unit tests: Verify EdgePop does not forward peer streams
+- Integration tests: Verify viewers receive only program stream
+- Runtime assert: Check in EdgePop that peer streams are never forwarded to viewers
+
+### INV-3: EdgePop Serves Program Only
+
+**Invariant**: EdgePop must only serve the PolyCore program stream to viewers. It must not serve peer streams or accept publisher connections.
+
+**Rationale**: EdgePop is designed for large-scale program distribution. Peer streams are handled by EdgeGate.
+
+**Enforcement** (future):
+- Unit tests: Verify EdgePop only subscribes to program stream
+- Integration tests: Verify EdgePop rejects publisher connections
+- Runtime assert: Check EdgePop connection type (viewer only)
+
+### INV-4: EdgeGate Serves Interactive Peer Streams Only
+
+**Invariant**: EdgeGate must only serve interactive peer streams to publishers. It must not serve program stream or accept viewer connections.
+
+**Rationale**: EdgeGate is designed for low-latency interactive SFU fanout. Program stream is handled by EdgePop.
+
+**Enforcement** (future):
+- Unit tests: Verify EdgeGate does not subscribe to program stream
+- Integration tests: Verify EdgeGate rejects viewer connections
+- Runtime assert: Check EdgeGate connection type (publisher only)
+
+### INV-5: Self-Stream Never Forwarded Back (Unless Debug Mode)
+
+**Invariant**: A participant's own stream must never be forwarded back to them, unless explicitly requested as a debug mode.
+
+**Rationale**: Prevents echo and self-video issues. Debug mode may be enabled for testing.
+
+**Enforcement** (future):
+- Unit tests: Verify SFU fanout excludes self-stream
+- Integration tests: Verify no echo in publisher audio
+- Runtime assert: Check that self-SSRC is filtered in fanout logic
+
+## Control Plane Invariants
+
+These invariants ensure correct epoch and lease management.
+
+### INV-6: One Room Owned by Exactly One PolyCore
+
+**Invariant**: At any given time, a room is owned by exactly one PolyCore instance (enforced via epoch fencing).
+
+**Rationale**: Prevents split-brain scenarios and ensures program stream consistency.
+
+**Enforcement** (future):
+- Unit tests: Verify RoomDirectory lease exclusivity
+- Integration tests: Verify only one PolyCore can acquire lease
+- Runtime assert: Check that lease acquisition fails if another owner exists
+
+### INV-7: Epoch Changes Invalidate Program Subscriptions
+
+**Invariant**: When epoch changes, all program subscriptions with the old epoch must be invalidated and require resubscription with keyframe request.
+
+**Rationale**: Ensures viewers receive program from current owner only. Prevents stale stream delivery.
+
+**Enforcement** (future):
+- Unit tests: Verify EdgeRelay drops old epoch subscriptions
+- Integration tests: Verify resubscription on epoch change
+- Runtime assert: Check that old epoch packets are dropped
+
+### INV-8: EdgeRelay Drops Packets for Stale Epochs
+
+**Invariant**: EdgeRelay must drop RTP/RTCP packets that belong to stale (invalidated) epochs.
+
+**Rationale**: Prevents delivery of stale program streams to viewers.
+
+**Enforcement** (future):
+- Unit tests: Verify epoch validation in packet forwarding
+- Integration tests: Verify stale packets are dropped
+- Runtime assert: Check epoch validation before packet forwarding
+
+## Lifecycle Invariants
+
+These invariants ensure correct service lifecycle and resource cleanup.
+
+### INV-9: All Services Respect Root Context Cancellation
+
+**Invariant**: All services must respect root `context.Context` cancellation and exit cleanly on SIGINT/SIGTERM.
+
+**Rationale**: Ensures graceful shutdown and prevents resource leaks.
+
+**Enforcement** (future):
+- Unit tests: Verify context cancellation stops all goroutines
+- Integration tests: Verify clean shutdown on SIGTERM
+- Runtime assert: Check that all goroutines exit on `ctx.Done()`
+
+### INV-10: No Goroutine Leaks
+
+**Invariant**: All goroutines must have a clear exit path via `ctx.Done()` or explicit cancellation. No goroutines should run indefinitely.
+
+**Rationale**: Prevents resource exhaustion and memory leaks.
+
+**Enforcement** (future):
+- Unit tests: Verify all loops check `ctx.Done()`
+- Integration tests: Verify no goroutine leaks after shutdown
+- pprof checks: Monitor goroutine count in tests
+
+### INV-11: "make kill" Always Terminates Local Processes
+
+**Invariant**: The `make kill` target must always successfully terminate local service processes.
+
+**Rationale**: Ensures clean process management and prevents orphaned processes.
+
+**Enforcement** (future):
+- Integration tests: Verify `make kill` terminates all services
+- CI checks: Verify PID file cleanup
+
+## Performance Invariants (Initial)
+
+These invariants ensure performance characteristics are maintained.
+
+### INV-12: No Per-Packet Heap Allocations in Hot RTP Forwarding Loops
+
+**Invariant**: Hot RTP forwarding loops (EdgeRelay, EdgePop) must avoid per-packet heap allocations where feasible.
+
+**Rationale**: Prevents GC pressure and maintains low latency.
+
+**Enforcement** (future):
+- Unit tests: Verify buffer reuse in forwarding loops
+- pprof regression checks: Monitor `allocs/op` in hot paths
+- Benchmark tests: Ensure allocation counts remain stable
+
+### INV-13: Buffers Reused; Avoid fmt.Sprintf in Hot Paths
+
+**Invariant**: Hot paths must reuse buffers and avoid `fmt.Sprintf` or other allocation-heavy operations.
+
+**Rationale**: Reduces GC pressure and improves performance.
+
+**Enforcement** (future):
+- Code review: Check for `fmt.Sprintf` in hot paths
+- pprof checks: Monitor allocations in hot paths
+- Benchmark tests: Ensure allocation counts remain stable
+
+## Proposed Enforcement Mechanisms
+
+### Current State
+
+Currently, these invariants are **documented only**. They are enforced via:
+- Code review (PR checklist)
+- Manual testing
+- Documentation (this file)
+
+### Future Enforcement
+
+Each invariant will be enforced via one or more mechanisms:
+
+1. **Unit Tests**: Verify invariant holds in isolated components
+2. **Integration Tests**: Verify invariant holds across services
+3. **Runtime Asserts**: Check invariant in debug builds (panic on violation)
+4. **CI Checks**: Grep for forbidden patterns (temporary guard)
+5. **pprof Regression Checks**: Monitor performance metrics (allocs/op, goroutine count)
+
+### Implementation Priority
+
+**Phase 1** (High Priority):
+- INV-1, INV-2, INV-3, INV-4 (media routing invariants)
+- INV-6, INV-7, INV-8 (control plane invariants)
+
+**Phase 2** (Medium Priority):
+- INV-9, INV-10, INV-11 (lifecycle invariants)
+
+**Phase 3** (Lower Priority):
+- INV-12, INV-13 (performance invariants)
+
+## If You Are an AI Agent
+
+**Critical Rules**:
+- **Never** weaken these invariants without explicit approval
+- **Always** update this document and related checklists if you change semantics
+- **Always** verify invariants when reviewing or generating code
+- **When in doubt**, ask before making changes that might violate invariants
+
+These invariants represent **non-negotiable architectural constraints**. They must be maintained in all implementations.
+
+## Related Documentation
+
+- **[Architecture](architecture.md)** - System overview and routing rules
+- **[Review Checklist](review-checklist.md)** - PR review checklist
+- **[Protocol README](protocol/README.md)** - Subscription types and media intent

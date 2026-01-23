@@ -15,6 +15,11 @@ Architecture diagrams are maintained as version-controlled Mermaid (`.mmd`) file
 
 See [`docs/diagrams/README.md`](./diagrams/README.md) for instructions on rendering diagrams to SVG for import into Miro, draw.io, or other tools.
 
+**Architectural Guardrails**: 
+- **[PR Review Checklist](./review-checklist.md)** - PR review checklist to prevent architectural drift
+- **[System Invariants](./invariants.md)** - Documented invariants for future enforcement
+- **[GitHub PR Template](../.github/PULL_REQUEST_TEMPLATE.md)** - PR template with embedded checklist
+
 ## System Overview
 
 The Coralie SFU is a Selective Forwarding Unit designed for real-time media streaming with support for:
