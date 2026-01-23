@@ -23,6 +23,7 @@ The Admin UI is the primary **control-plane visualization** tool for Coralie SFU
 ## Features
 
 - ✅ D3 force-directed cluster graph
+- ✅ **Layout modes**: Cluster View (default) and Room View (filter by room)
 - ✅ **Layout stability**: Node positions persist across refreshes
   - Positions keyed by `node.id` survive graph updates
   - Deterministic initial placement for new nodes (hash-based)
@@ -143,6 +144,37 @@ See `capacitor.config.ts` for configuration:
 - App ID: `com.coralie.sfu.admin`
 - App Name: `Coralie SFU Admin`
 - Web-first: Works standalone without Capacitor runtime
+
+## Layout Modes
+
+The admin UI supports two layout modes for viewing the cluster graph:
+
+### Cluster View (Default)
+
+Shows the full cluster topology with all nodes, edges, and traffic flows. This is the default view and provides a complete overview of the Coralie SFU cluster.
+
+### Room View
+
+Filters the graph to show only nodes, edges, and flows related to a specific room. This view is useful for:
+
+- Debugging room-specific issues
+- Understanding room topology and traffic patterns
+- Inspecting room ownership and epoch information
+
+**How Room View Works**:
+
+- **Filtering is UI-only**: No changes to Admin API contract
+- **Room ID source**: Extracted from `edge.metadata.room_id` or `flow.labels.room_id`
+- **Always includes**: ControlDirectory/RoomDirectory nodes (anchor)
+- **Expands to include**: Connected nodes (PolyCore, EdgeRelay, EdgePop) via edges
+- **Empty state**: Shows "No room topology data available yet" if no room edges exist
+
+**Switching Modes**:
+
+- Use the mode selector buttons in the TopBar (Cluster / Room)
+- When switching to Room mode, select a room ID from the dropdown (if available) or enter manually
+- Switching back to Cluster mode clears the room filter and shows the full graph
+- Node positions are preserved when switching modes (layout stability)
 
 ## Project Structure
 

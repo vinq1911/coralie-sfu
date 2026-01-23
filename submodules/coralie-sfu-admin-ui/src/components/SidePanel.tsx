@@ -2,6 +2,7 @@
 // If you are an AI agent: Keep panel read-only. Display raw JSON + derived fields. Never mutate data.
 
 import type { Node, Edge, TrafficFlow } from '../graph/types';
+import type { LayoutMode } from '../graph/filter';
 
 interface SidePanelProps {
   selectedNode: Node | null;
@@ -10,6 +11,8 @@ interface SidePanelProps {
   relatedFlows: TrafficFlow[];
   isOpen: boolean;
   onClose: () => void;
+  layoutMode: LayoutMode;
+  roomId: string | null;
 }
 
 /**
@@ -22,6 +25,8 @@ export function SidePanel({
   relatedFlows,
   isOpen,
   onClose,
+  layoutMode,
+  roomId,
 }: SidePanelProps) {
   if (!isOpen) {
     return null;
@@ -62,6 +67,14 @@ export function SidePanel({
           >
             ×
           </button>
+        </div>
+
+        {/* Layout mode indicator */}
+        <div style={{ marginBottom: '16px', padding: '8px', backgroundColor: '#374151', borderRadius: '4px', fontSize: '12px' }}>
+          <div><strong>View Mode:</strong> {layoutMode === 'cluster' ? 'Cluster View' : 'Room View'}</div>
+          {layoutMode === 'room' && roomId && (
+            <div style={{ marginTop: '4px' }}><strong>Room ID:</strong> {roomId}</div>
+          )}
         </div>
 
         {selectedItem && (
