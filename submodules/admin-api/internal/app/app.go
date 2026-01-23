@@ -11,6 +11,7 @@ import (
 	"time"
 
 	httphandler "github.com/coralie-sfu/coralie-sfu-admin-api/internal/http"
+	"github.com/coralie-sfu/coralie-sfu-admin-api/internal/graph"
 	"github.com/coralie-sfu/coralie-sfu-admin-api/internal/mocktraffic"
 )
 
@@ -19,44 +20,48 @@ type App struct {
 	config         *Config
 	httpServer     *http.Server
 	mockGenerator  *mocktraffic.Generator
+	graphBuilder   *graph.Builder
+	nodeSource     graph.NodeSource
+	edgeSources    []graph.EdgeSource
 }
 
 // NewApp creates a new App instance.
 func NewApp(cfg *Config, ctx context.Context) *App {
-	handler := httphandler.NewHandler(cfg.ServiceName, cfg.MockTraffic)
-	
+	// Create graph builder
+	builder := graph.NewBuilder()
+
+	var nodeSource graph.NodeSource
+	var edgeSources []graph.EdgeSource
+
+	if cfg.UseMockGraph {
+		// Use mock sources for local development
+		log.Printf("[%s] Using mock graph builder (DEV-ONLY)", cfg.ServiceName)
+		nodeSource = graph.NewMockNodeSource()
+		builder.AddNodeSource(nodeSource)
+		builder.AddEdgeSource(graph.NewMockEdgeSource())
+	} else {
+		// Use real ControlDirectory source
+		cdSource := graph.NewControlDirectorySource(cfg.RoomDirectoryAddr)
+		builder.AddNodeSource(cdSource)
+		nodeSource = cdSource
+
+		// Add optional edge sources (placeholders for v0)
+		roomSource := graph.NewRoomOwnershipSource(cfg.RoomDirectoryAddr)
+		subSource := graph.NewSubscriptionSource()
+		builder.AddEdgeSource(roomSource)
+		builder.AddEdgeSource(subSource)
+		edgeSources = []graph.EdgeSource{roomSource, subSource}
+	}
+
 	// Create mock traffic generator if enabled
 	var mockGen *mocktraffic.Generator
 	if cfg.MockTraffic {
 		mockGen = mocktraffic.NewGenerator(ctx, true)
-		handler.SetMockGenerator(mockGen)
-		
-		// Inject test edges for development
-		testEdges := []*mocktraffic.RelationshipEdge{
-			{
-				EdgeID:     "polycore-1->edgerelay-1:program_sub",
-				FromNodeID: "polycore-1",
-				ToNodeID:   "edgerelay-1",
-				Kind:       "program_sub",
-			},
-			{
-				EdgeID:     "edgerelay-1->edgepop-1:forwards_to",
-				FromNodeID: "edgerelay-1",
-				ToNodeID:   "edgepop-1",
-				Kind:       "forwards_to",
-			},
-			{
-				EdgeID:     "edgegate-1->polycore-1:ingest_tap",
-				FromNodeID: "edgegate-1",
-				ToNodeID:   "polycore-1",
-				Kind:       "ingest_tap",
-			},
-		}
-		mockGen.UpdateEdges(testEdges)
-		
-		log.Printf("[%s] Mock traffic generator enabled (DEV-ONLY) with %d test edges", cfg.ServiceName, len(testEdges))
+		log.Printf("[%s] Mock traffic generator enabled (DEV-ONLY)", cfg.ServiceName)
 	}
 
+	handler := httphandler.NewHandler(cfg.ServiceName, builder, cfg.CORSOrigins)
+	
 	httpSrv := &http.Server{
 		Addr:    cfg.HTTPAddr,
 		Handler: handler,
@@ -66,6 +71,9 @@ func NewApp(cfg *Config, ctx context.Context) *App {
 		config:        cfg,
 		httpServer:    httpSrv,
 		mockGenerator: mockGen,
+		graphBuilder:  builder,
+		nodeSource:    nodeSource,
+		edgeSources:   edgeSources,
 	}
 }
 
@@ -106,6 +114,16 @@ func (a *App) Shutdown(ctx context.Context) error {
 
 	if a.mockGenerator != nil {
 		a.mockGenerator.Close()
+	}
+
+	// Close graph sources
+	if cdSource, ok := a.nodeSource.(*graph.ControlDirectorySource); ok {
+		cdSource.Close()
+	}
+	for _, edgeSource := range a.edgeSources {
+		if roomSource, ok := edgeSource.(*graph.RoomOwnershipSource); ok {
+			roomSource.Close()
+		}
 	}
 
 	return nil

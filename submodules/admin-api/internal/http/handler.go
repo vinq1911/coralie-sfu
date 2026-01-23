@@ -1,40 +1,41 @@
 // Package http provides HTTP handlers for admin API.
 // Purpose: HTTP server handlers for /api/v1/graph and health endpoints.
-// If you are an AI agent: Keep handlers simple. Mock traffic generator only populates flows[] overlay.
+// If you are an AI agent: Keep handlers simple. GraphBuilder handles all graph construction.
 
 package http
 
 import (
 	"encoding/json"
 	"net/http"
-	"sync"
+	"strings"
 
-	"github.com/coralie-sfu/coralie-sfu-admin-api/internal/mocktraffic"
+	"github.com/coralie-sfu/coralie-sfu-admin-api/internal/graph"
 )
 
 // Handler provides HTTP handlers.
 type Handler struct {
-	serviceName   string
-	mockGenerator *mocktraffic.Generator
-	mu            sync.RWMutex
+	serviceName string
+	builder     *graph.Builder
+	corsOrigins []string
 }
 
 // NewHandler creates a new HTTP handler.
-func NewHandler(serviceName string, mockTrafficEnabled bool) *Handler {
+func NewHandler(serviceName string, builder *graph.Builder, corsOrigins []string) *Handler {
 	return &Handler{
 		serviceName: serviceName,
+		builder:     builder,
+		corsOrigins: corsOrigins,
 	}
-}
-
-// SetMockGenerator sets the mock traffic generator.
-func (h *Handler) SetMockGenerator(gen *mocktraffic.Generator) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.mockGenerator = gen
 }
 
 // ServeHTTP implements http.Handler.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// Handle CORS
+	h.handleCORS(w, r)
+	if r.Method == http.MethodOptions {
+		return
+	}
+
 	switch r.URL.Path {
 	case "/healthz":
 		h.handleHealthz(w, r)
@@ -49,6 +50,37 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// handleCORS handles CORS headers.
+func (h *Handler) handleCORS(w http.ResponseWriter, r *http.Request) {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return
+	}
+
+	// Check if origin is allowed
+	allowed := false
+	for _, allowedOrigin := range h.corsOrigins {
+		if allowedOrigin == "*" || origin == allowedOrigin {
+			allowed = true
+			break
+		}
+		// Support wildcard patterns like "http://localhost:*"
+		if strings.HasSuffix(allowedOrigin, ":*") {
+			prefix := strings.TrimSuffix(allowedOrigin, ":*")
+			if strings.HasPrefix(origin, prefix) {
+				allowed = true
+				break
+			}
+		}
+	}
+
+	if allowed {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	}
+}
+
 func (h *Handler) handleHealthz(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
@@ -59,33 +91,15 @@ func (h *Handler) handleHealthz(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// GraphResponse represents the /api/v1/graph response.
-type GraphResponse struct {
-	Nodes []interface{} `json:"nodes"`
-	Edges []interface{} `json:"edges"`
-	Flows []*mocktraffic.TrafficFlow `json:"flows"`
-}
-
 func (h *Handler) handleGraph(w http.ResponseWriter, r *http.Request) {
-	// TODO: Fetch real nodes[] and edges[] from ControlDirectory
-	// For now, return empty nodes/edges and only flows[] if mock enabled
-	
-	h.mu.RLock()
-	gen := h.mockGenerator
-	h.mu.RUnlock()
-
-	resp := &GraphResponse{
-		Nodes: []interface{}{}, // Empty for now
-		Edges: []interface{}{}, // Empty for now
-		Flows: []*mocktraffic.TrafficFlow{},
-	}
-
-	if gen != nil {
-		// Get flows from generator
-		resp.Flows = gen.GetFlows()
+	// Build graph from all sources
+	g, err := h.builder.Build(r.Context())
+	if err != nil {
+		http.Error(w, "Failed to build graph", http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(resp)
+	json.NewEncoder(w).Encode(g)
 }

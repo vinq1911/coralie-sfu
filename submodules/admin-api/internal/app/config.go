@@ -17,6 +17,8 @@ type Config struct {
 	MockTraffic       bool
 	RoomDirectoryAddr string
 	WritePID          bool
+	UseMockGraph      bool
+	CORSOrigins       []string
 }
 
 // LoadConfig loads configuration from environment variables.
@@ -28,12 +30,29 @@ func LoadConfig(serviceName string) *Config {
 		}
 	}
 
+	// Parse CORS origins
+	corsOriginsStr := getEnvWithDefault("CORS_ORIGINS", "http://localhost:*")
+	var corsOrigins []string
+	if corsOriginsStr != "" {
+		origins := strings.Split(corsOriginsStr, ",")
+		for _, origin := range origins {
+			origin = strings.TrimSpace(origin)
+			if origin != "" {
+				corsOrigins = append(corsOrigins, origin)
+			}
+		}
+	}
+
+	useMockGraph := getEnvBool("ADMIN_USE_MOCK_GRAPH", false)
+
 	cfg := &Config{
 		ServiceName:       serviceName,
 		HTTPAddr:          getEnvWithDefault("HTTP_PORT", ":8090"),
 		MockTraffic:       mockTraffic,
 		RoomDirectoryAddr: getEnvWithDefault("ROOMDIRECTORY_ADDR", "localhost:9090"),
 		WritePID:          getEnvBool("RUN_WRITE_PID", true),
+		UseMockGraph:      useMockGraph,
+		CORSOrigins:       corsOrigins,
 	}
 
 	// Ensure HTTPAddr starts with :

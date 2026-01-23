@@ -2,18 +2,22 @@
 
 **Purpose**: Admin API service for Coralie SFU system monitoring and control.
 
-**Scope**: Provides HTTP API for admin UI, including graph visualization with traffic flow metrics.
+**Scope**: Provides HTTP API for admin UI, including cluster graph visualization with nodes, edges, and traffic flow overlays.
 
-**If you are an AI agent**: This service provides monitoring endpoints. Mock traffic generator is DEV-ONLY and must remain disabled in production.
+**If you are an AI agent**: This service provides read-only monitoring endpoints. Control-plane truth comes from ControlDirectory. UI should not poll each service directly.
 
 ## Status
 
-🚧 **In Development**
+✅ **Functional**
 
 - ✅ HTTP server with `/healthz` and `/api/v1/graph` endpoints
+- ✅ Graph builder with pluggable sources
+- ✅ ControlDirectory node source (required)
+- ✅ Room ownership edge source (optional, placeholder for v0)
+- ✅ Subscription edge source (optional, placeholder for v0)
+- ✅ Mock graph builder fallback (DEV-ONLY)
+- ✅ CORS support for localhost
 - ✅ DEV-ONLY mock traffic generator for flows overlay
-- ⏳ Real nodes/edges fetching from ControlDirectory (TODO)
-- ⏳ Authentication/authorization (TODO)
 
 ## Features
 
@@ -21,7 +25,7 @@
 
 **GET /api/v1/graph**
 
-Returns graph visualization data:
+Returns cluster graph visualization data:
 
 ```json
 {
@@ -31,41 +35,61 @@ Returns graph visualization data:
 }
 ```
 
-- **nodes[]**: Service instance nodes (from ControlDirectory)
-- **edges[]**: Relationship edges between nodes
-- **flows[]**: Traffic flow metrics overlay
+- **nodes[]**: Service instance nodes from ControlDirectory
+- **edges[]**: Relationship edges (room ownership, program subscriptions, etc.)
+- **flows[]**: Traffic flow metrics overlay (not topology)
 
-### Mock Traffic Generator (DEV-ONLY)
+**Note**: `flows[]` is an overlay for visualization, not part of the topology. For v0, edges may be empty if relationship sources are not yet implemented.
 
-**⚠️ WARNING: This feature is DEV-ONLY and must remain OFF in production.**
+### Architecture
 
-The mock traffic generator populates `flows[]` with synthetic traffic metrics for admin UI development and testing.
+The graph is built from pluggable sources:
 
-**Enable**: Set `ADMIN_MOCK_TRAFFIC=1` environment variable.
+1. **Node Sources** (required):
+   - `ControlDirectorySource`: Fetches nodes from ControlDirectory `ListInstances`
+   - `MockNodeSource`: DEV-ONLY fallback for local development
 
-**Behavior**:
-- Generates flows for media relationship edges (`program_sub`, `forwards_to`, `ingest_tap`)
-- Metrics vary smoothly over time (sin wave + noise)
-- Occasional severity spikes (warn/error)
-- Flow IDs are stable and deterministic
+2. **Edge Sources** (optional):
+   - `RoomOwnershipSource`: Derives edges from room ownership (placeholder for v0)
+   - `SubscriptionSource`: Derives edges from program subscriptions (placeholder for v0)
+   - `MockEdgeSource`: DEV-ONLY fallback for local development
 
-**⚠️ Security**: Never enable `ADMIN_MOCK_TRAFFIC=1` in production environments. This is strictly for local development and testing.
+### Control-Plane Truth
+
+**Important**: Control-plane truth comes from ControlDirectory. The admin UI should:
+- Query Admin API `/api/v1/graph` endpoint
+- **NOT** poll each service directly
+- Rely on ControlDirectory as the single source of truth for instance presence
 
 ## Configuration
 
 ### Environment Variables
 
 - `HTTP_PORT`: HTTP server port (default: `:8090`)
+- `ROOMDIRECTORY_ADDR`: RoomDirectory/ControlDirectory gRPC address (default: `localhost:9090`)
+- `ADMIN_USE_MOCK_GRAPH`: Use mock graph builder (default: `false`, DEV-ONLY)
 - `ADMIN_MOCK_TRAFFIC`: Enable mock traffic generator (default: `false`, DEV-ONLY)
-- `ROOMDIRECTORY_ADDR`: RoomDirectory gRPC address (default: `localhost:9090`)
+- `CORS_ORIGINS`: Comma-separated list of allowed CORS origins (default: `http://localhost:*`)
 - `RUN_WRITE_PID`: Write PID file (default: `true`)
 - `LOG_LEVEL`: Log level (default: `info`)
+
+### CORS Configuration
+
+CORS is enabled by default for `http://localhost:*` to support local admin UI development.
+
+To customize:
+```bash
+export CORS_ORIGINS="http://localhost:3000,http://localhost:8080"
+```
 
 ## Development
 
 ### Local Development
 
 ```bash
+# Use mock graph for local development (no ControlDirectory required)
+export ADMIN_USE_MOCK_GRAPH=1
+
 # Enable mock traffic for UI development
 export ADMIN_MOCK_TRAFFIC=1
 
@@ -85,5 +109,7 @@ curl http://localhost:8090/api/v1/graph
 
 ## Related Documentation
 
+- **[Admin Documentation](../../docs/admin.md)** - Admin UI architecture and usage
 - **[Traffic Flow Schema](../../docs/control-plane/traffic-flow.md)** - TrafficFlow schema and rules
 - **[Flow Identity](../../docs/control-plane/flow-identity.md)** - Flow ID generation rules
+- **[Control Plane](../../docs/control-plane.md)** - ControlDirectory architecture
