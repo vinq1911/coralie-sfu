@@ -10,8 +10,8 @@
 services:
   edgegate:
     build:
-      context: ./submodules/edgegate
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./submodules/edgegate/Dockerfile
     image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-edgegate:${DOCKER_TAG:-0.1.0}
     ports:
       - "${EDGEGATE_HTTP_PORT:-8080}:8080"
@@ -30,8 +30,8 @@ services:
 
   polycore:
     build:
-      context: ./submodules/polycore
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./submodules/polycore/Dockerfile
     image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-polycore:${DOCKER_TAG:-0.1.0}
     ports:
       - "${POLYCORE_HTTP_PORT:-8081}:8081"
@@ -54,8 +54,8 @@ services:
 
   edgerelay:
     build:
-      context: ./submodules/edgerelay
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./submodules/edgerelay/Dockerfile
     image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-edgerelay:${DOCKER_TAG:-0.1.0}
     ports:
       - "${EDGERELAY_HTTP_PORT:-8082}:8082"
@@ -79,8 +79,8 @@ services:
 
   edgepop:
     build:
-      context: ./submodules/edgepop
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./submodules/edgepop/Dockerfile
     image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-edgepop:${DOCKER_TAG:-0.1.0}
     ports:
       - "${EDGEPOP_HTTP_PORT:-8083}:8083"
@@ -99,8 +99,8 @@ services:
 
   streamcaster:
     build:
-      context: ./submodules/streamcaster
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./submodules/streamcaster/Dockerfile
     image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-streamcaster:${DOCKER_TAG:-0.1.0}
     ports:
       - "${STREAMCASTER_HTTP_PORT:-8084}:8084"
@@ -119,8 +119,8 @@ services:
 
   roomdirectory:
     build:
-      context: ./submodules/roomdirectory
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./submodules/roomdirectory/Dockerfile
     image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-roomdirectory:${DOCKER_TAG:-0.1.0}
     ports:
       - "${ROOMDIRECTORY_HTTP_PORT:-8085}:8085"
@@ -138,8 +138,8 @@ services:
 
   admin-api:
     build:
-      context: ./submodules/admin-api
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./submodules/admin-api/Dockerfile
     image: ${DOCKER_REGISTRY:-reg.r.lastbot.com}/coralie-sfu-admin-api:${DOCKER_TAG:-0.1.0}
     ports:
       - "${ADMIN_API_HTTP_PORT:-8090}:8090"
