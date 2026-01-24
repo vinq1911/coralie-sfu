@@ -20,6 +20,7 @@ services:
       - ROOMDIRECTORY_ADDR=roomdirectory:9090
       - CONTROL_ADDR=roomdirectory:9090
       - INSTANCE_NODE_ID=edgegate-1
+      - INSTANCE_DOMAIN_ID=${INSTANCE_DOMAIN_ID:-datacenter-1}
       - DEV_MODE=${DEV_MODE:-0}
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - RUN_WRITE_PID=0
@@ -44,6 +45,7 @@ services:
       - ROOMDIRECTORY_ADDR=roomdirectory:9090
       - CONTROL_ADDR=roomdirectory:9090
       - INSTANCE_NODE_ID=polycore-1
+      - INSTANCE_DOMAIN_ID=${INSTANCE_DOMAIN_ID:-datacenter-1}
       - OWNER_ID=${OWNER_ID:-polycore-1}
       - DEV_MODE=${DEV_MODE:-0}
       - LOG_LEVEL=${LOG_LEVEL:-info}
@@ -69,6 +71,7 @@ services:
       - ROOMDIRECTORY_ADDR=roomdirectory:9090
       - CONTROL_ADDR=roomdirectory:9090
       - INSTANCE_NODE_ID=edgerelay-1
+      - INSTANCE_DOMAIN_ID=${INSTANCE_DOMAIN_ID:-datacenter-1}
       - POLYCORE_ADDR=polycore:9092
       - DEV_MODE=${DEV_MODE:-0}
       - LOG_LEVEL=${LOG_LEVEL:-info}
@@ -92,6 +95,7 @@ services:
       - ROOMDIRECTORY_ADDR=roomdirectory:9090
       - CONTROL_ADDR=roomdirectory:9090
       - INSTANCE_NODE_ID=edgepop-1
+      - INSTANCE_DOMAIN_ID=${INSTANCE_DOMAIN_ID:-datacenter-1}
       - DEV_MODE=${DEV_MODE:-0}
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - RUN_WRITE_PID=0
@@ -113,6 +117,7 @@ services:
       - ROOMDIRECTORY_ADDR=roomdirectory:9090
       - CONTROL_ADDR=roomdirectory:9090
       - INSTANCE_NODE_ID=streamcaster-1
+      - INSTANCE_DOMAIN_ID=${INSTANCE_DOMAIN_ID:-datacenter-1}
       - DEV_MODE=${DEV_MODE:-0}
       - LOG_LEVEL=${LOG_LEVEL:-info}
       - RUN_WRITE_PID=0
@@ -135,6 +140,7 @@ services:
       - GRPC_PORT=9090
       - CONTROL_ADDR=roomdirectory:9090
       - INSTANCE_NODE_ID=roomdirectory-1
+      - INSTANCE_DOMAIN_ID=${INSTANCE_DOMAIN_ID:-datacenter-1}
       - INSTANCE_SELF_REGISTER=true
       - DEV_MODE=${DEV_MODE:-0}
       - LOG_LEVEL=${LOG_LEVEL:-info}

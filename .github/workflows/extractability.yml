@@ -5,7 +5,6 @@ on:
     # Run weekly on Sundays at 06:00 UTC
     - cron: '0 6 * * 0'
   workflow_dispatch:
-    # Manual trigger
 
 jobs:
   extractability:
@@ -16,33 +15,18 @@ jobs:
       pull-requests: write
 
     steps:
-      - name: Checkout repository
+      - name: Checkout repository (with submodules)
         uses: actions/checkout@v4
         with:
-          submodules: false  # We'll handle submodules manually after rewriting URLs
-          fetch-depth: 0  # Full history for churn analysis
+          submodules: recursive
+          fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
+          # If GITHUB_TOKEN cannot read your other private repos on schedule runs,
+          # create a fine-grained PAT secret named SUBMODULES_TOKEN and use this instead:
+          # token: ${{ secrets.SUBMODULES_TOKEN }}
 
-      - name: Sync submodule URLs
-        run: |
-          # Sync submodule URLs (already HTTPS in .gitmodules)
-          git submodule sync --recursive
-
-      - name: Configure git for HTTPS authentication
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Configure git to use GITHUB_TOKEN for HTTPS authentication
-          # This allows cloning private submodules in the same org
-          git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
-          # Prevent token from appearing in logs
-          git config --global credential.helper store
-          echo "https://${GITHUB_TOKEN}@github.com" > ~/.git-credentials
-          chmod 600 ~/.git-credentials
-
-      - name: Initialize submodules
-        run: |
-          git submodule update --init --recursive
+      - name: Submodule status
+        run: git submodule status --recursive
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -53,7 +37,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y jq
-          # ripgrep is usually pre-installed, but ensure it's available
           if ! command -v rg &> /dev/null; then
             sudo apt-get install -y ripgrep
           fi
@@ -73,51 +56,55 @@ jobs:
           retention-days: 90
 
       - name: Commit latest reports
+        env:
+          # Ensure push uses token auth consistently
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          
+
           if git diff --quiet reports/latest-extractability.json reports/latest-extractability.md; then
             echo "No changes to commit"
-          else
-            git add reports/latest-extractability.json reports/latest-extractability.md
-            git commit -m "chore(reports): update extractability report" || exit 0
-            git push
+            exit 0
           fi
 
+          git add reports/latest-extractability.json reports/latest-extractability.md
+          git commit -m "chore(reports): update extractability report" || exit 0
+
+          # Push back to the same branch that triggered the workflow.
+          # For scheduled runs, github.ref_name is usually the default branch.
+          git push origin HEAD:${{ github.ref_name }}
+
       - name: Update GitHub Issue (if configured)
-        if: env.EXTRACTABILITY_ISSUE_NUMBER != ''
+        if: vars.EXTRACTABILITY_ISSUE_NUMBER != ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EXTRACTABILITY_ISSUE_NUMBER: ${{ vars.EXTRACTABILITY_ISSUE_NUMBER }}
         run: |
-          if command -v gh &> /dev/null; then
-            # Extract first 200 lines of markdown report
-            REPORT_PREVIEW=$(head -200 reports/latest-extractability.md)
-            
-            COMMENT_BODY=$(cat <<EOF
-            <!-- extractability-report -->
-            ## Latest Extractability Report
-            
-            $REPORT_PREVIEW
-            
-            ...
-            
-            **Full report:** See [CI artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
-            **Generated:** $(date -u +'%Y-%m-%d %H:%M:%S UTC')
-            EOF
-            )
-            
-            # Find existing comment
-            COMMENT_ID=$(gh issue view "$EXTRACTABILITY_ISSUE_NUMBER" --json comments --jq '.comments[] | select(.body | contains("<!-- extractability-report -->")) | .id' | head -1)
-            
-            if [ -n "$COMMENT_ID" ]; then
-              # Update existing comment
-              gh api repos/${{ github.repository }}/issues/comments/$COMMENT_ID -X PATCH -f body="$COMMENT_BODY"
-            else
-              # Create new comment
-              gh issue comment "$EXTRACTABILITY_ISSUE_NUMBER" --body "$COMMENT_BODY"
-            fi
-          else
+          if ! command -v gh &> /dev/null; then
             echo "gh CLI not available, skipping issue comment update"
+            exit 0
+          fi
+
+          REPORT_PREVIEW=$(head -200 reports/latest-extractability.md)
+
+          COMMENT_BODY=$(cat <<EOF
+          <!-- extractability-report -->
+          ## Latest Extractability Report
+
+          $REPORT_PREVIEW
+
+          ...
+
+          **Full report:** See CI artifacts for this run.
+          **Generated:** $(date -u +'%Y-%m-%d %H:%M:%S UTC')
+          EOF
+          )
+
+          COMMENT_ID=$(gh issue view "$EXTRACTABILITY_ISSUE_NUMBER" --json comments --jq '.comments[] | select(.body | contains("<!-- extractability-report -->")) | .id' | head -1)
+
+          if [ -n "$COMMENT_ID" ]; then
+            gh api repos/${{ github.repository }}/issues/comments/$COMMENT_ID -X PATCH -f body="$COMMENT_BODY"
+          else
+            gh issue comment "$EXTRACTABILITY_ISSUE_NUMBER" --body "$COMMENT_BODY"
           fi
