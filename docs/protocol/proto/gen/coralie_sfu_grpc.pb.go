@@ -28,11 +28,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RoomDirectory_AcquireLease_FullMethodName = "/coralie.sfu.v1.RoomDirectory/AcquireLease"
-	RoomDirectory_RenewLease_FullMethodName   = "/coralie.sfu.v1.RoomDirectory/RenewLease"
-	RoomDirectory_ReleaseLease_FullMethodName = "/coralie.sfu.v1.RoomDirectory/ReleaseLease"
-	RoomDirectory_ResolveRoom_FullMethodName  = "/coralie.sfu.v1.RoomDirectory/ResolveRoom"
-	RoomDirectory_WatchRoom_FullMethodName    = "/coralie.sfu.v1.RoomDirectory/WatchRoom"
+	RoomDirectory_AcquireLease_FullMethodName       = "/coralie.sfu.v1.RoomDirectory/AcquireLease"
+	RoomDirectory_RenewLease_FullMethodName         = "/coralie.sfu.v1.RoomDirectory/RenewLease"
+	RoomDirectory_ReleaseLease_FullMethodName       = "/coralie.sfu.v1.RoomDirectory/ReleaseLease"
+	RoomDirectory_ResolveRoom_FullMethodName        = "/coralie.sfu.v1.RoomDirectory/ResolveRoom"
+	RoomDirectory_WatchRoom_FullMethodName          = "/coralie.sfu.v1.RoomDirectory/WatchRoom"
+	RoomDirectory_AllocatePolyCore_FullMethodName   = "/coralie.sfu.v1.RoomDirectory/AllocatePolyCore"
+	RoomDirectory_RenewPolyCoreLease_FullMethodName = "/coralie.sfu.v1.RoomDirectory/RenewPolyCoreLease"
+	RoomDirectory_MovePolyCoreRoom_FullMethodName   = "/coralie.sfu.v1.RoomDirectory/MovePolyCoreRoom"
 )
 
 // RoomDirectoryClient is the client API for RoomDirectory service.
@@ -41,6 +44,7 @@ const (
 //
 // RoomDirectory Service
 // Manages room ownership, epoch leases, and program stream metadata.
+// RoomService is the authoritative allocator for PolyCore ownership per room.
 type RoomDirectoryClient interface {
 	// AcquireLease acquires a lease for room ownership. Returns epoch and TTL.
 	// If room already has an active lease with a different owner, assigns new epoch.
@@ -55,7 +59,18 @@ type RoomDirectoryClient interface {
 	ResolveRoom(ctx context.Context, in *ResolveRoomRequest, opts ...grpc.CallOption) (*ResolveRoomResponse, error)
 	// WatchRoom streams room state changes (owner, epoch, expiration).
 	// Sends initial state immediately, then streams updates on changes.
-	WatchRoom(ctx context.Context, in *WatchRoomRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[WatchRoomResponse], error)
+	// Note: Watch notifications are best-effort; correctness depends on lease/epoch checks.
+	WatchRoom(ctx context.Context, in *WatchRoomRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[WatchRoomEvent], error)
+	// AllocatePolyCore allocates a PolyCore instance as owner for a room.
+	// Returns room epoch, PolyCore instance ID, gRPC address, and lease TTL.
+	// If room already has an owner, returns current owner info.
+	AllocatePolyCore(ctx context.Context, in *AllocatePolyCoreRequest, opts ...grpc.CallOption) (*AllocatePolyCoreResponse, error)
+	// RenewPolyCoreLease renews the PolyCore lease for a room.
+	// Only succeeds if the requesting PolyCore instance matches the current owner.
+	RenewPolyCoreLease(ctx context.Context, in *RenewPolyCoreLeaseRequest, opts ...grpc.CallOption) (*RenewPolyCoreLeaseResponse, error)
+	// MovePolyCoreRoom moves a room to a different PolyCore instance (admin operation).
+	// Bumps epoch and changes owner. If target_polycore_instance_id is empty, re-runs allocator.
+	MovePolyCoreRoom(ctx context.Context, in *MovePolyCoreRoomRequest, opts ...grpc.CallOption) (*MovePolyCoreRoomResponse, error)
 }
 
 type roomDirectoryClient struct {
@@ -106,13 +121,13 @@ func (c *roomDirectoryClient) ResolveRoom(ctx context.Context, in *ResolveRoomRe
 	return out, nil
 }
 
-func (c *roomDirectoryClient) WatchRoom(ctx context.Context, in *WatchRoomRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[WatchRoomResponse], error) {
+func (c *roomDirectoryClient) WatchRoom(ctx context.Context, in *WatchRoomRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[WatchRoomEvent], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &RoomDirectory_ServiceDesc.Streams[0], RoomDirectory_WatchRoom_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[WatchRoomRequest, WatchRoomResponse]{ClientStream: stream}
+	x := &grpc.GenericClientStream[WatchRoomRequest, WatchRoomEvent]{ClientStream: stream}
 	if err := x.ClientStream.SendMsg(in); err != nil {
 		return nil, err
 	}
@@ -123,7 +138,37 @@ func (c *roomDirectoryClient) WatchRoom(ctx context.Context, in *WatchRoomReques
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type RoomDirectory_WatchRoomClient = grpc.ServerStreamingClient[WatchRoomResponse]
+type RoomDirectory_WatchRoomClient = grpc.ServerStreamingClient[WatchRoomEvent]
+
+func (c *roomDirectoryClient) AllocatePolyCore(ctx context.Context, in *AllocatePolyCoreRequest, opts ...grpc.CallOption) (*AllocatePolyCoreResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AllocatePolyCoreResponse)
+	err := c.cc.Invoke(ctx, RoomDirectory_AllocatePolyCore_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *roomDirectoryClient) RenewPolyCoreLease(ctx context.Context, in *RenewPolyCoreLeaseRequest, opts ...grpc.CallOption) (*RenewPolyCoreLeaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RenewPolyCoreLeaseResponse)
+	err := c.cc.Invoke(ctx, RoomDirectory_RenewPolyCoreLease_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *roomDirectoryClient) MovePolyCoreRoom(ctx context.Context, in *MovePolyCoreRoomRequest, opts ...grpc.CallOption) (*MovePolyCoreRoomResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MovePolyCoreRoomResponse)
+	err := c.cc.Invoke(ctx, RoomDirectory_MovePolyCoreRoom_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
 
 // RoomDirectoryServer is the server API for RoomDirectory service.
 // All implementations must embed UnimplementedRoomDirectoryServer
@@ -131,6 +176,7 @@ type RoomDirectory_WatchRoomClient = grpc.ServerStreamingClient[WatchRoomRespons
 //
 // RoomDirectory Service
 // Manages room ownership, epoch leases, and program stream metadata.
+// RoomService is the authoritative allocator for PolyCore ownership per room.
 type RoomDirectoryServer interface {
 	// AcquireLease acquires a lease for room ownership. Returns epoch and TTL.
 	// If room already has an active lease with a different owner, assigns new epoch.
@@ -145,7 +191,18 @@ type RoomDirectoryServer interface {
 	ResolveRoom(context.Context, *ResolveRoomRequest) (*ResolveRoomResponse, error)
 	// WatchRoom streams room state changes (owner, epoch, expiration).
 	// Sends initial state immediately, then streams updates on changes.
-	WatchRoom(*WatchRoomRequest, grpc.ServerStreamingServer[WatchRoomResponse]) error
+	// Note: Watch notifications are best-effort; correctness depends on lease/epoch checks.
+	WatchRoom(*WatchRoomRequest, grpc.ServerStreamingServer[WatchRoomEvent]) error
+	// AllocatePolyCore allocates a PolyCore instance as owner for a room.
+	// Returns room epoch, PolyCore instance ID, gRPC address, and lease TTL.
+	// If room already has an owner, returns current owner info.
+	AllocatePolyCore(context.Context, *AllocatePolyCoreRequest) (*AllocatePolyCoreResponse, error)
+	// RenewPolyCoreLease renews the PolyCore lease for a room.
+	// Only succeeds if the requesting PolyCore instance matches the current owner.
+	RenewPolyCoreLease(context.Context, *RenewPolyCoreLeaseRequest) (*RenewPolyCoreLeaseResponse, error)
+	// MovePolyCoreRoom moves a room to a different PolyCore instance (admin operation).
+	// Bumps epoch and changes owner. If target_polycore_instance_id is empty, re-runs allocator.
+	MovePolyCoreRoom(context.Context, *MovePolyCoreRoomRequest) (*MovePolyCoreRoomResponse, error)
 	mustEmbedUnimplementedRoomDirectoryServer()
 }
 
@@ -168,8 +225,17 @@ func (UnimplementedRoomDirectoryServer) ReleaseLease(context.Context, *ReleaseLe
 func (UnimplementedRoomDirectoryServer) ResolveRoom(context.Context, *ResolveRoomRequest) (*ResolveRoomResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResolveRoom not implemented")
 }
-func (UnimplementedRoomDirectoryServer) WatchRoom(*WatchRoomRequest, grpc.ServerStreamingServer[WatchRoomResponse]) error {
+func (UnimplementedRoomDirectoryServer) WatchRoom(*WatchRoomRequest, grpc.ServerStreamingServer[WatchRoomEvent]) error {
 	return status.Error(codes.Unimplemented, "method WatchRoom not implemented")
+}
+func (UnimplementedRoomDirectoryServer) AllocatePolyCore(context.Context, *AllocatePolyCoreRequest) (*AllocatePolyCoreResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AllocatePolyCore not implemented")
+}
+func (UnimplementedRoomDirectoryServer) RenewPolyCoreLease(context.Context, *RenewPolyCoreLeaseRequest) (*RenewPolyCoreLeaseResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RenewPolyCoreLease not implemented")
+}
+func (UnimplementedRoomDirectoryServer) MovePolyCoreRoom(context.Context, *MovePolyCoreRoomRequest) (*MovePolyCoreRoomResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MovePolyCoreRoom not implemented")
 }
 func (UnimplementedRoomDirectoryServer) mustEmbedUnimplementedRoomDirectoryServer() {}
 func (UnimplementedRoomDirectoryServer) testEmbeddedByValue()                       {}
@@ -269,11 +335,65 @@ func _RoomDirectory_WatchRoom_Handler(srv interface{}, stream grpc.ServerStream)
 	if err := stream.RecvMsg(m); err != nil {
 		return err
 	}
-	return srv.(RoomDirectoryServer).WatchRoom(m, &grpc.GenericServerStream[WatchRoomRequest, WatchRoomResponse]{ServerStream: stream})
+	return srv.(RoomDirectoryServer).WatchRoom(m, &grpc.GenericServerStream[WatchRoomRequest, WatchRoomEvent]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type RoomDirectory_WatchRoomServer = grpc.ServerStreamingServer[WatchRoomResponse]
+type RoomDirectory_WatchRoomServer = grpc.ServerStreamingServer[WatchRoomEvent]
+
+func _RoomDirectory_AllocatePolyCore_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AllocatePolyCoreRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RoomDirectoryServer).AllocatePolyCore(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RoomDirectory_AllocatePolyCore_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RoomDirectoryServer).AllocatePolyCore(ctx, req.(*AllocatePolyCoreRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RoomDirectory_RenewPolyCoreLease_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RenewPolyCoreLeaseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RoomDirectoryServer).RenewPolyCoreLease(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RoomDirectory_RenewPolyCoreLease_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RoomDirectoryServer).RenewPolyCoreLease(ctx, req.(*RenewPolyCoreLeaseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RoomDirectory_MovePolyCoreRoom_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MovePolyCoreRoomRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RoomDirectoryServer).MovePolyCoreRoom(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RoomDirectory_MovePolyCoreRoom_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RoomDirectoryServer).MovePolyCoreRoom(ctx, req.(*MovePolyCoreRoomRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
 
 // RoomDirectory_ServiceDesc is the grpc.ServiceDesc for RoomDirectory service.
 // It's only intended for direct use with grpc.RegisterService,
@@ -297,6 +417,18 @@ var RoomDirectory_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResolveRoom",
 			Handler:    _RoomDirectory_ResolveRoom_Handler,
+		},
+		{
+			MethodName: "AllocatePolyCore",
+			Handler:    _RoomDirectory_AllocatePolyCore_Handler,
+		},
+		{
+			MethodName: "RenewPolyCoreLease",
+			Handler:    _RoomDirectory_RenewPolyCoreLease_Handler,
+		},
+		{
+			MethodName: "MovePolyCoreRoom",
+			Handler:    _RoomDirectory_MovePolyCoreRoom_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
@@ -1301,6 +1433,7 @@ var EdgeRelay_ServiceDesc = grpc.ServiceDesc{
 
 const (
 	ProgramSource_SubscribeProgram_FullMethodName = "/coralie.sfu.v1.ProgramSource/SubscribeProgram"
+	ProgramSource_EnsureRoom_FullMethodName       = "/coralie.sfu.v1.ProgramSource/EnsureRoom"
 )
 
 // ProgramSourceClient is the client API for ProgramSource service.
@@ -1314,6 +1447,11 @@ type ProgramSourceClient interface {
 	// Returns ProgramKey, ladder metadata, RTP mapping, and UDP source ports.
 	// Uses the same SubscribeProgramRequest/Response messages as EdgeRelay.
 	SubscribeProgram(ctx context.Context, in *SubscribeProgramRequest, opts ...grpc.CallOption) (*SubscribeProgramResponse, error)
+	// EnsureRoom ensures a room exists with the given epoch (idempotent).
+	// If room exists with matching epoch: returns ok.
+	// If room exists with different epoch: returns FAILED_PRECONDITION with current epoch.
+	// If room missing: creates room with epoch and returns ok.
+	EnsureRoom(ctx context.Context, in *EnsureRoomRequest, opts ...grpc.CallOption) (*EnsureRoomResponse, error)
 }
 
 type programSourceClient struct {
@@ -1334,6 +1472,16 @@ func (c *programSourceClient) SubscribeProgram(ctx context.Context, in *Subscrib
 	return out, nil
 }
 
+func (c *programSourceClient) EnsureRoom(ctx context.Context, in *EnsureRoomRequest, opts ...grpc.CallOption) (*EnsureRoomResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EnsureRoomResponse)
+	err := c.cc.Invoke(ctx, ProgramSource_EnsureRoom_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProgramSourceServer is the server API for ProgramSource service.
 // All implementations must embed UnimplementedProgramSourceServer
 // for forward compatibility.
@@ -1345,6 +1493,11 @@ type ProgramSourceServer interface {
 	// Returns ProgramKey, ladder metadata, RTP mapping, and UDP source ports.
 	// Uses the same SubscribeProgramRequest/Response messages as EdgeRelay.
 	SubscribeProgram(context.Context, *SubscribeProgramRequest) (*SubscribeProgramResponse, error)
+	// EnsureRoom ensures a room exists with the given epoch (idempotent).
+	// If room exists with matching epoch: returns ok.
+	// If room exists with different epoch: returns FAILED_PRECONDITION with current epoch.
+	// If room missing: creates room with epoch and returns ok.
+	EnsureRoom(context.Context, *EnsureRoomRequest) (*EnsureRoomResponse, error)
 	mustEmbedUnimplementedProgramSourceServer()
 }
 
@@ -1357,6 +1510,9 @@ type UnimplementedProgramSourceServer struct{}
 
 func (UnimplementedProgramSourceServer) SubscribeProgram(context.Context, *SubscribeProgramRequest) (*SubscribeProgramResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SubscribeProgram not implemented")
+}
+func (UnimplementedProgramSourceServer) EnsureRoom(context.Context, *EnsureRoomRequest) (*EnsureRoomResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EnsureRoom not implemented")
 }
 func (UnimplementedProgramSourceServer) mustEmbedUnimplementedProgramSourceServer() {}
 func (UnimplementedProgramSourceServer) testEmbeddedByValue()                       {}
@@ -1397,6 +1553,24 @@ func _ProgramSource_SubscribeProgram_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProgramSource_EnsureRoom_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EnsureRoomRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProgramSourceServer).EnsureRoom(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProgramSource_EnsureRoom_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProgramSourceServer).EnsureRoom(ctx, req.(*EnsureRoomRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProgramSource_ServiceDesc is the grpc.ServiceDesc for ProgramSource service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1407,6 +1581,10 @@ var ProgramSource_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SubscribeProgram",
 			Handler:    _ProgramSource_SubscribeProgram_Handler,
+		},
+		{
+			MethodName: "EnsureRoom",
+			Handler:    _ProgramSource_EnsureRoom_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

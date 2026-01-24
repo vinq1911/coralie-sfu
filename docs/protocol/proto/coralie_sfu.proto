@@ -46,6 +46,7 @@ message UdpFlow {
 
 // RoomDirectory Service
 // Manages room ownership, epoch leases, and program stream metadata.
+// RoomService is the authoritative allocator for PolyCore ownership per room.
 service RoomDirectory {
   // AcquireLease acquires a lease for room ownership. Returns epoch and TTL.
   // If room already has an active lease with a different owner, assigns new epoch.
@@ -64,7 +65,21 @@ service RoomDirectory {
 
   // WatchRoom streams room state changes (owner, epoch, expiration).
   // Sends initial state immediately, then streams updates on changes.
-  rpc WatchRoom(WatchRoomRequest) returns (stream WatchRoomResponse);
+  // Note: Watch notifications are best-effort; correctness depends on lease/epoch checks.
+  rpc WatchRoom(WatchRoomRequest) returns (stream WatchRoomEvent);
+
+  // AllocatePolyCore allocates a PolyCore instance as owner for a room.
+  // Returns room epoch, PolyCore instance ID, gRPC address, and lease TTL.
+  // If room already has an owner, returns current owner info.
+  rpc AllocatePolyCore(AllocatePolyCoreRequest) returns (AllocatePolyCoreResponse);
+
+  // RenewPolyCoreLease renews the PolyCore lease for a room.
+  // Only succeeds if the requesting PolyCore instance matches the current owner.
+  rpc RenewPolyCoreLease(RenewPolyCoreLeaseRequest) returns (RenewPolyCoreLeaseResponse);
+
+  // MovePolyCoreRoom moves a room to a different PolyCore instance (admin operation).
+  // Bumps epoch and changes owner. If target_polycore_instance_id is empty, re-runs allocator.
+  rpc MovePolyCoreRoom(MovePolyCoreRoomRequest) returns (MovePolyCoreRoomResponse);
 }
 
 message AcquireLeaseRequest {
@@ -115,12 +130,64 @@ message WatchRoomRequest {
   string room_id = 1;
 }
 
-message WatchRoomResponse {
+// WatchRoomEvent represents a room state change event.
+message WatchRoomEvent {
+  enum EventType {
+    EVENT_TYPE_UNSPECIFIED = 0;
+    EVENT_TYPE_OWNER_ASSIGNED = 1;  // New owner assigned
+    EVENT_TYPE_EPOCH_BUMP = 2;       // Epoch incremented (owner changed)
+    EVENT_TYPE_LEASE_EXPIRED = 3;    // Lease expired
+  }
   string room_id = 1;
-  string owner_id = 2;      // Empty if no active lease
-  string epoch = 3;         // Empty if no active lease
-  int64 expires_at = 4;     // Unix timestamp (0 if no active lease)
-  bool active = 5;           // True if lease is active
+  uint64 epoch = 2;                  // Room epoch
+  string polycore_instance_id = 3;  // PolyCore instance ID (empty if no owner)
+  string polycore_grpc_addr = 4;    // PolyCore gRPC address (empty if no owner)
+  EventType event_type = 5;          // Event type
+  int64 ts = 6;                      // Event timestamp (Unix milliseconds)
+}
+
+// AllocatePolyCoreRequest requests allocation of a PolyCore instance for a room.
+message AllocatePolyCoreRequest {
+  string room_id = 1;
+}
+
+// AllocatePolyCoreResponse returns the allocated PolyCore instance and lease info.
+message AllocatePolyCoreResponse {
+  string room_id = 1;
+  uint64 epoch = 2;                  // Room epoch
+  string polycore_instance_id = 3;   // Assigned PolyCore instance ID
+  string polycore_grpc_addr = 4;     // PolyCore gRPC address
+  uint32 lease_ttl_ms = 5;           // Lease TTL in milliseconds
+  int64 expires_at_unix_ms = 6;      // Lease expiration timestamp (Unix milliseconds)
+}
+
+// RenewPolyCoreLeaseRequest requests renewal of a PolyCore lease.
+message RenewPolyCoreLeaseRequest {
+  string room_id = 1;
+  string polycore_instance_id = 2;  // Must match current owner
+}
+
+// RenewPolyCoreLeaseResponse returns renewal result.
+message RenewPolyCoreLeaseResponse {
+  bool ok = 1;                       // True if renewal succeeded
+  uint64 epoch = 2;                  // Current room epoch
+  uint32 lease_ttl_ms = 3;           // New lease TTL in milliseconds
+  int64 expires_at_unix_ms = 4;      // New expiration timestamp
+}
+
+// MovePolyCoreRoomRequest requests moving a room to a different PolyCore.
+message MovePolyCoreRoomRequest {
+  string room_id = 1;
+  string target_polycore_instance_id = 2;  // Optional: specific instance to move to (empty = auto-select)
+  string reason = 3;                       // Optional: reason for move (admin logging)
+}
+
+// MovePolyCoreRoomResponse returns the new owner after move.
+message MovePolyCoreRoomResponse {
+  bool ok = 1;                       // True if move succeeded
+  uint64 new_epoch = 2;              // New epoch (bumped)
+  string polycore_instance_id = 3;  // New PolyCore instance ID
+  string polycore_grpc_addr = 4;    // New PolyCore gRPC address
 }
 
 // ControlDirectory Service (extends RoomDirectory)
@@ -459,4 +526,23 @@ service ProgramSource {
   // Returns ProgramKey, ladder metadata, RTP mapping, and UDP source ports.
   // Uses the same SubscribeProgramRequest/Response messages as EdgeRelay.
   rpc SubscribeProgram(SubscribeProgramRequest) returns (SubscribeProgramResponse);
+
+  // EnsureRoom ensures a room exists with the given epoch (idempotent).
+  // If room exists with matching epoch: returns ok.
+  // If room exists with different epoch: returns FAILED_PRECONDITION with current epoch.
+  // If room missing: creates room with epoch and returns ok.
+  rpc EnsureRoom(EnsureRoomRequest) returns (EnsureRoomResponse);
+}
+
+// EnsureRoomRequest requests room creation/validation.
+message EnsureRoomRequest {
+  string room_id = 1;
+  uint64 epoch = 2;                  // Expected room epoch
+  map<string, string> profile = 3;   // Optional: room profile/config (future use)
+}
+
+// EnsureRoomResponse returns room state after ensure operation.
+message EnsureRoomResponse {
+  bool ok = 1;                       // True if room exists/created with matching epoch
+  uint64 room_epoch = 2;             // Current room epoch (may differ if ok=false)
 }

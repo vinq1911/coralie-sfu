@@ -47,36 +47,54 @@ The Coralie SFU is a Selective Forwarding Unit designed for real-time media stre
 - Receives RTP/RTCP packets from publishers
 - Forwards media to PolyCore for processing
 - Supports interactive publishers (bidirectional media)
+- Resolves PolyCore owner via RoomService (primary path)
+- Calls PolyCore `EnsureRoom` before allowing room to proceed
 
 **Interfaces**:
 - WebRTC (ICE/STUN/TURN, DTLS, SRTP)
 - HTTP: `/healthz`, `/metrics` on `HTTP_PORT`
 
 **Dependencies**:
+- RoomService (gRPC client for PolyCore allocation)
+- PolyCore (gRPC client for EnsureRoom)
 - Pion WebRTC stack (ICE, STUN, DTLS, SRTP)
 - RTP/RTCP processing
+
+**PolyCore Resolution**:
+- **Primary path**: Obtains PolyCore address via RoomService `AllocatePolyCore` RPC
+- **DEV fallback**: Optional static locator using `POLYCORE_ENDPOINTS` env var (DEV-only, disabled by default)
 
 ### PolyCore
 
 **Role**: Room owner; composite program source; active speaker; mixing/compositing
 
 **Responsibilities**:
-- Owns room state and program stream generation
+- Owns room state and program stream generation (assigned by RoomService)
 - Performs active speaker detection
 - Mixes/composites multiple input streams
 - Generates multiple rendition rungs (r0, r1, r2, ...)
 - Injects keyframes (H.264 IDR frames)
 - Registers program flows with EdgeRelay
+- Publishes presence stats to Redis (capacity, rooms_active, etc.)
+- Implements `EnsureRoom` RPC for idempotent room creation
 
 **Interfaces**:
 - Receives RTP/RTCP from EdgeGate
 - Registers with EdgeRelay (gRPC)
 - HTTP: `/healthz`, `/metrics` on `HTTP_PORT`
+- gRPC: `ProgramSource.EnsureRoom` (idempotent room creation)
 
 **Dependencies**:
+- RoomService (gRPC client for allocation)
 - EdgeRelay (gRPC client)
+- Redis (presence heartbeat)
 - RTP/RTCP processing
 - H.264 encoding/transcoding (future)
+
+**Room Ownership**:
+- **Room pinned to one PolyCore owner**: Each room is assigned exactly one PolyCore instance
+- **Failover via lease/epoch**: Ownership is managed via TTL-based leases; epochs increment on ownership changes
+- **Allocation**: RoomService (RoomDirectory) is the authoritative allocator
 
 ### EdgeRelay
 

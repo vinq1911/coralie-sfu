@@ -27,6 +27,62 @@ An **epoch** is an identifier that represents a period of room ownership. It cha
 4. **Lease Release**: Owner releases lease, epoch becomes invalid
 5. **Ownership Transfer**: New owner gets new epoch, old epoch invalidated
 
+## RoomService Allocates PolyCore Owner
+
+**RoomService (RoomDirectory) is the authoritative allocator for PolyCore ownership per room.**
+
+### Allocation Model
+
+- **One PolyCore per room**: Each room is assigned exactly one PolyCore instance as owner
+- **Epoch management**: Room epochs are maintained by RoomService and incremented on ownership changes
+- **Lease-based ownership**: PolyCore ownership is managed via TTL-based leases for failover
+- **Horizontal scaling**: RoomService state is shared in Redis (source of truth), allowing multiple RoomService replicas
+
+### Allocation RPCs
+
+RoomService provides the following RPCs for PolyCore allocation:
+
+- **AllocatePolyCore**: Allocates a PolyCore instance as owner for a room
+  - Returns: `room_id`, `epoch`, `polycore_instance_id`, `polycore_grpc_addr`, `lease_ttl_ms`, `expires_at_unix_ms`
+  - If room already has an owner, returns current owner info
+  - Selection algorithm: Chooses PolyCore with lowest `capacity_used_ratio` among healthy instances
+- **RenewPolyCoreLease**: Renews the PolyCore lease for a room
+  - Only succeeds if requesting PolyCore instance matches current owner
+  - Returns: `ok`, `epoch`, `lease_ttl_ms`, `expires_at_unix_ms`
+- **MovePolyCoreRoom**: Moves a room to a different PolyCore (admin operation)
+  - Bumps epoch and changes owner
+  - If `target_polycore_instance_id` is empty, re-runs allocator
+  - Returns: `ok`, `new_epoch`, `polycore_instance_id`, `polycore_grpc_addr`
+- **WatchRoom**: Streams room state changes (best-effort notifications)
+  - Event types: `OWNER_ASSIGNED`, `EPOCH_BUMP`, `LEASE_EXPIRED`
+  - **Important**: Watch notifications are best-effort; correctness depends on lease/epoch checks
+
+### Allocation Algorithm
+
+1. List available PolyCore instances from Redis presence keys
+2. Filter healthy instances (not overloaded, TTL not expired)
+3. Select instance with lowest `capacity_used_ratio`
+4. Acquire lease atomically in Redis using `SET NX PX` (lease key with TTL)
+5. If lease acquired:
+   - Initialize epoch = 1 if room missing
+   - Keep existing epoch unless moving
+   - Write room owner fields in Redis
+6. If lease already exists:
+   - Return current owner info (read from Redis)
+
+### Lease Renewal
+
+- Only renew if current lease value matches `polycore_instance_id`
+- Otherwise return `FAILED_PRECONDITION` with current owner fields and epoch
+- Caller must re-resolve via `AllocatePolyCore` if renewal fails
+
+### Room Move
+
+- Admin operation that bumps epoch and changes owner
+- Deletes old lease
+- Selects target instance (or re-runs allocator if target not specified)
+- Acquires lease for target and updates owner fields
+
 ## Lease Management
 
 ### RoomDirectory Service
