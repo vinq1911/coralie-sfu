@@ -53,5 +53,8 @@ coverage/
 tmp/
 .air.toml.bak
 
-# Extractability reports (temporary files only)
+# Extractability reports (generated files)
 reports/tmp/
+reports/latest-extractability.*
+reports/extractability-*.json
+reports/extractability-*.md

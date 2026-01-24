@@ -42,10 +42,31 @@ jobs:
             sudo apt-get install -y ripgrep
           fi
 
-      - name: Run extractability analysis
+      - name: Run extractability analysis (debug on failure)
         run: |
+          set -euo pipefail
+          mkdir -p reports/tmp
           chmod +x tools/extractability/*.sh
-          ./tools/extractability/run.sh .
+
+          # Run with bash trace so we see the failing command
+          bash -x ./tools/extractability/run.sh . || {
+            echo "=== Extractability failed. Dumping context... ==="
+            echo "PWD: $(pwd)"
+            echo "--- reports/ ---"
+            ls -la reports || true
+            echo "--- reports/tmp/ ---"
+            ls -la reports/tmp || true
+            echo "--- find reports (maxdepth 3) ---"
+            find reports -maxdepth 3 -type f -print || true
+            echo "--- go env ---"
+            go env || true
+            echo "--- list modules ---"
+            find . -name go.mod -maxdepth 4 -print || true
+            exit 1
+          }
+
+          # Hard assert output exists
+          test -f reports/tmp/analysis.json
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
