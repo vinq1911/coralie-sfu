@@ -329,6 +329,63 @@ make gen
 ./hack/gen-proto.sh
 ```
 
+## WebRTC Test Client
+
+The `hack/webrtc-test` directory contains a Vite-based test client for WebRTC functionality. It is designed to be ported into the Admin UI later but is available as a standalone development tool.
+
+### Prerequisites
+
+- Node.js 18+
+- pnpm (preferred) or npm
+
+### Running the WebRTC Test Client
+
+Install dependencies:
+
+```bash
+make webrtc-test-install
+```
+
+Start the dev server (default port 5173):
+
+```bash
+make webrtc-test-dev
+```
+
+Override the port if needed:
+
+```bash
+make webrtc-test-dev HACK_WEBRTC_PORT=5174
+```
+
+### Building and Previewing
+
+Build production bundle:
+
+```bash
+make webrtc-test-build
+```
+
+Preview the built bundle:
+
+```bash
+make webrtc-test-preview
+```
+
+### Cleaning Up
+
+Remove artifacts (node_modules, dist):
+
+```bash
+make webrtc-test-clean
+```
+
+Or clean all artifacts including services:
+
+```bash
+make clean
+```
+
 ## Common Issues
 
 ### Port Conflicts

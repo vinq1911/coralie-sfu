@@ -10,6 +10,8 @@
 
 SERVICES := edgegate polycore edgerelay edgepop streamcaster roomdirectory
 ADMIN_UI_DIR := submodules/admin-ui
+HACK_WEBRTC_DIR := hack/webrtc-test
+HACK_WEBRTC_PORT ?= 5173
 VERSION := $(shell cat VERSION 2>/dev/null || echo "0.1.0")
 
 # Load .env if present, otherwise use .env.example for defaults
@@ -146,7 +148,8 @@ docker-push-%: ## Push Docker image for a service (e.g., make docker-push-edgega
 
 # Kill targets
 .PHONY: kill-all
-kill-all: $(addprefix kill-,$(SERVICES)) ## Kill all running local service instances
+kill-all: $(addprefix kill-,$(SERVICES)) kill-admin-ui kill-webrtc-test ## Kill all running local service instances and UI servers
+	@echo "All services killed"
 
 .PHONY: kill-%
 kill-%: ## Kill a specific service (e.g., make kill-edgegate)
@@ -238,6 +241,74 @@ kill-admin-ui: ## Kill admin UI dev server (best-effort, may require manual kill
 	@pkill -f "vite.*admin-ui" || true
 	@echo "Note: If process still running, manually kill with: pkill -f vite"
 
+# WebRTC test client targets
+.PHONY: webrtc-test-install
+webrtc-test-install: ## Install dependencies for WebRTC test client
+	@if [ ! -d "$(HACK_WEBRTC_DIR)" ]; then \
+		echo "Error: $(HACK_WEBRTC_DIR) not found"; \
+		exit 1; \
+	fi
+	@echo "Installing WebRTC test client dependencies..."
+	@if command -v pnpm >/dev/null 2>&1; then \
+		cd $(HACK_WEBRTC_DIR) && pnpm install; \
+	else \
+		cd $(HACK_WEBRTC_DIR) && npm install; \
+	fi
+
+.PHONY: webrtc-test-dev
+webrtc-test-dev: ## Run WebRTC test client dev server (port: HACK_WEBRTC_PORT, default 5173)
+	@if [ ! -d "$(HACK_WEBRTC_DIR)" ]; then \
+		echo "Error: $(HACK_WEBRTC_DIR) not found"; \
+		exit 1; \
+	fi
+	@echo "Starting WebRTC test client dev server on port $(HACK_WEBRTC_PORT)..."
+	@if command -v pnpm >/dev/null 2>&1; then \
+		cd $(HACK_WEBRTC_DIR) && pnpm dev --host --port $(HACK_WEBRTC_PORT); \
+	else \
+		cd $(HACK_WEBRTC_DIR) && npm run dev -- --host --port $(HACK_WEBRTC_PORT); \
+	fi
+
+.PHONY: webrtc-test-build
+webrtc-test-build: ## Build WebRTC test client production bundle
+	@if [ ! -d "$(HACK_WEBRTC_DIR)" ]; then \
+		echo "Error: $(HACK_WEBRTC_DIR) not found"; \
+		exit 1; \
+	fi
+	@echo "Building WebRTC test client..."
+	@if command -v pnpm >/dev/null 2>&1; then \
+		cd $(HACK_WEBRTC_DIR) && pnpm build; \
+	else \
+		cd $(HACK_WEBRTC_DIR) && npm run build; \
+	fi
+
+.PHONY: webrtc-test-preview
+webrtc-test-preview: ## Preview WebRTC test client production bundle (port: HACK_WEBRTC_PORT, default 5173)
+	@if [ ! -d "$(HACK_WEBRTC_DIR)" ]; then \
+		echo "Error: $(HACK_WEBRTC_DIR) not found"; \
+		exit 1; \
+	fi
+	@echo "Previewing WebRTC test client on port $(HACK_WEBRTC_PORT)..."
+	@if command -v pnpm >/dev/null 2>&1; then \
+		cd $(HACK_WEBRTC_DIR) && pnpm preview --host --port $(HACK_WEBRTC_PORT); \
+	else \
+		cd $(HACK_WEBRTC_DIR) && npm run preview -- --host --port $(HACK_WEBRTC_PORT); \
+	fi
+
+.PHONY: webrtc-test-clean
+webrtc-test-clean: ## Clean WebRTC test client artifacts (node_modules, dist)
+	@if [ ! -d "$(HACK_WEBRTC_DIR)" ]; then \
+		echo "Error: $(HACK_WEBRTC_DIR) not found"; \
+		exit 1; \
+	fi
+	@echo "Cleaning WebRTC test client..."
+	@rm -rf $(HACK_WEBRTC_DIR)/node_modules $(HACK_WEBRTC_DIR)/dist
+
+.PHONY: kill-webrtc-test
+kill-webrtc-test: ## Kill WebRTC test client dev server (best-effort)
+	@echo "Attempting to kill WebRTC test client dev server..."
+	@pkill -f "vite.*hack/webrtc-test" || pkill -f "vite.*5173" || true
+	@echo "Note: If process still running, manually kill with: pkill -f vite"
+
 .PHONY: clean
 clean: ## Clean build artifacts
 	@for svc in $(SERVICES); do \
@@ -246,4 +317,7 @@ clean: ## Clean build artifacts
 	@rm -rf .run
 	@if [ -d "$(ADMIN_UI_DIR)" ]; then \
 		cd $(ADMIN_UI_DIR) && rm -rf node_modules dist .capacitor || true; \
+	fi
+	@if [ -d "$(HACK_WEBRTC_DIR)" ]; then \
+		rm -rf $(HACK_WEBRTC_DIR)/node_modules $(HACK_WEBRTC_DIR)/dist || true; \
 	fi
