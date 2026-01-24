@@ -33,7 +33,7 @@ EOF
   echo ""
   
   # Extract module information
-  jq -r '.modules[] | "- **\(.name)** (`\(.root)`): \(.go_files) Go files"' "$INPUT_FILE" || echo "- No modules found"
+  jq -r '.modules[] | "- **\(.name)** (`\(.root)`) - \(.module_type) | \(.go_files) source files, \(.go_test_files) tests, \(.packages) packages, \(.internal_packages) internal packages, \(.commands) commands"' "$INPUT_FILE" || echo "- No modules found"
   
   echo ""
   echo "## Notes"

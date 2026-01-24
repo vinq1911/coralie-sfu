@@ -66,8 +66,35 @@ EOF
     module_name=$(get_module_name "$module_root" 2>/dev/null || echo "unknown")
     module_rel_path=$(echo "$module_root" | sed "s|^\./||")
     
-    # Count Go files
-    go_files=$(find "$module_root" -maxdepth 1 -name "*.go" -type f ! -name "*_test.go" 2>/dev/null | wc -l | tr -d ' ')
+    # Count Go source files recursively (excluding tests and noise)
+    go_files=$(find "$module_root" -type f -name "*.go" ! -name "*_test.go" \
+      ! -path "*/vendor/*" ! -path "*/node_modules/*" ! -path "*/dist/*" \
+      ! -path "*/.git/*" ! -path "*/.run/*" 2>/dev/null | wc -l | tr -d ' ')
+    
+    # Count Go test files
+    go_test_files=$(find "$module_root" -type f -name "*_test.go" \
+      ! -path "*/vendor/*" ! -path "*/node_modules/*" ! -path "*/dist/*" \
+      ! -path "*/.git/*" ! -path "*/.run/*" 2>/dev/null | wc -l | tr -d ' ')
+    
+    # Determine module type (service vs library)
+    module_type="library"
+    if [ -f "$module_root/cmd/$(basename "$module_root")/main.go" ] || \
+       find "$module_root/cmd" -maxdepth 2 -name "main.go" 2>/dev/null | grep -q .; then
+      module_type="service"
+    fi
+    
+    # Count packages using go list (if go is available)
+    package_count=0
+    if command -v go >/dev/null 2>&1; then
+      package_count=$(cd "$module_root" 2>/dev/null && go list ./... 2>/dev/null | wc -l | tr -d ' ' || echo "0")
+    fi
+    
+    # Count internal packages
+    internal_packages=$(find "$module_root/internal" -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
+    internal_packages=$((internal_packages - 1)) # Subtract the internal dir itself
+    
+    # Count commands
+    commands=$(find "$module_root/cmd" -maxdepth 1 -type d ! -name "cmd" 2>/dev/null | wc -l | tr -d ' ')
     
     # Add comma before each entry except the first
     if [ "$first" = true ]; then
@@ -80,9 +107,13 @@ EOF
     {
       "name": "$module_name",
       "root": "$module_rel_path",
+      "module_type": "$module_type",
       "go_files": $go_files,
-      "packages": [],
-      "summary": "Simplified analysis"
+      "go_test_files": $go_test_files,
+      "packages": $package_count,
+      "internal_packages": $internal_packages,
+      "commands": $commands,
+      "summary": "Module with $go_files source files, $package_count packages, $module_type"
     }
 MODULEEOF
   done < <(echo "$modules_list" | grep -v '^$')
