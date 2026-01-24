@@ -1,0 +1,167 @@
+/**
+ * WebRTC client for EdgeGate.
+ * Purpose: Manage PeerConnection, handle WebSocket signaling.
+ */
+
+import { ICEServer } from "./token";
+
+export interface RTCClientEvents {
+  onRemoteTrack?: (participantId: string, track: MediaStreamTrack) => void;
+  onParticipantJoined?: (participantId: string, displayName: string) => void;
+  onParticipantLeft?: (participantId: string) => void;
+  onRedirect?: (wsUrl: string) => void;
+  onError?: (error: Error) => void;
+}
+
+export class RTCClient {
+  private ws: WebSocket | null = null;
+  private peerConnections: Map<string, RTCPeerConnection> = new Map();
+  private events: RTCClientEvents;
+
+  constructor() {
+    this.events = {};
+  }
+
+  /**
+   * Connect to EdgeGate WebSocket.
+   */
+  async connect(
+    wsUrl: string,
+    iceServers: ICEServer[],
+    mediaStream: MediaStream,
+    events: RTCClientEvents
+  ): Promise<void> {
+    this.events = events;
+
+    return new Promise((resolve, reject) => {
+      const url = new URL(wsUrl);
+      // Add token to query (passed by caller)
+      this.ws = new WebSocket(url.toString());
+
+      this.ws.onopen = () => {
+        console.log("WebSocket connected");
+        resolve();
+      };
+
+      this.ws.onmessage = async (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          await this.handleMessage(msg, iceServers, mediaStream);
+        } catch (err) {
+          console.error("Message handling error:", err);
+          this.events.onError?.(new Error(`Message error: ${err}`));
+        }
+      };
+
+      this.ws.onerror = (err) => {
+        const error = new Error(`WebSocket error: ${err}`);
+        this.events.onError?.(error);
+        reject(error);
+      };
+
+      this.ws.onclose = () => {
+        console.log("WebSocket closed");
+      };
+    });
+  }
+
+  /**
+   * Handle incoming WebSocket message.
+   */
+  private async handleMessage(
+    msg: any,
+    iceServers: ICEServer[],
+    mediaStream: MediaStream
+  ): Promise<void> {
+    switch (msg.type) {
+      case "join_response":
+        // Join confirmed; setup PeerConnection for each existing participant
+        if (msg.data?.existing_participants) {
+          for (const participant of msg.data.existing_participants) {
+            // TODO: Create offer to each participant
+            console.log(
+              `Existing participant: ${participant.participant_id}`
+            );
+          }
+        }
+        break;
+
+      case "participant-joined":
+        this.events.onParticipantJoined?.(
+          msg.data?.participant_id,
+          msg.data?.display_name
+        );
+        // TODO: Create offer to new participant
+        break;
+
+      case "participant-left":
+        this.events.onParticipantLeft?.(msg.data?.participant_id);
+        this.closePeerConnection(msg.data?.participant_id);
+        break;
+
+      case "offer":
+        // TODO: Handle offer from peer
+        console.log(`Offer from ${msg.data?.from}`);
+        break;
+
+      case "answer":
+        // TODO: Handle answer from peer
+        console.log(`Answer from ${msg.data?.to}`);
+        break;
+
+      case "ice":
+        // TODO: Handle ICE candidate
+        console.log(`ICE from ${msg.data?.from}`);
+        break;
+
+      case "redirect":
+        this.events.onRedirect?.(msg.data?.ws_url);
+        await this.disconnect();
+        break;
+
+      case "error":
+        this.events.onError?.(new Error(msg.data?.message));
+        break;
+
+      default:
+        console.log(`Unknown message type: ${msg.type}`);
+    }
+  }
+
+  /**
+   * Send message over WebSocket.
+   */
+  send(msg: any): void {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(msg));
+    }
+  }
+
+  /**
+   * Close a peer connection by participant ID.
+   */
+  private closePeerConnection(participantId: string): void {
+    const pc = this.peerConnections.get(participantId);
+    if (pc) {
+      pc.close();
+      this.peerConnections.delete(participantId);
+    }
+  }
+
+  /**
+   * Disconnect from WebSocket.
+   */
+  async disconnect(): Promise<void> {
+    // Close all peer connections
+    for (const [, pc] of this.peerConnections) {
+      pc.close();
+    }
+    this.peerConnections.clear();
+
+    // Close WebSocket
+    if (this.ws) {
+      this.ws.close();
+      this.ws = null;
+    }
+  }
+}
