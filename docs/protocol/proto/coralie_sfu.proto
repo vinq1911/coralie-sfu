@@ -162,6 +162,7 @@ message InstanceInfo {
   repeated string advertised_addrs = 5; // Advertised addresses
   string node_id = 6;                  // Node identifier
   map<string, string> capabilities = 7; // Capability key-value pairs
+  string domain_id = 8;                // Domain identifier (e.g., datacenter, region)
 }
 
 // InstanceStats contains runtime statistics for an instance.

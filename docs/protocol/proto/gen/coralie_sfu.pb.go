@@ -1098,6 +1098,7 @@ type InstanceInfo struct {
 	AdvertisedAddrs []string               `protobuf:"bytes,5,rep,name=advertised_addrs,json=advertisedAddrs,proto3" json:"advertised_addrs,omitempty"`                                              // Advertised addresses
 	NodeId          string                 `protobuf:"bytes,6,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`                                                                         // Node identifier
 	Capabilities    map[string]string      `protobuf:"bytes,7,rep,name=capabilities,proto3" json:"capabilities,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // Capability key-value pairs
+	DomainId        string                 `protobuf:"bytes,8,opt,name=domain_id,json=domainId,proto3" json:"domain_id,omitempty"`                                                                   // Domain identifier (e.g., datacenter, region)
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1179,6 +1180,13 @@ func (x *InstanceInfo) GetCapabilities() map[string]string {
 		return x.Capabilities
 	}
 	return nil
+}
+
+func (x *InstanceInfo) GetDomainId() string {
+	if x != nil {
+		return x.DomainId
+	}
+	return ""
 }
 
 // InstanceStats contains runtime statistics for an instance.
@@ -3372,7 +3380,7 @@ const file_coralie_sfu_proto_rawDesc = "" +
 	"\x05epoch\x18\x03 \x01(\tR\x05epoch\x12\x1d\n" +
 	"\n" +
 	"expires_at\x18\x04 \x01(\x03R\texpiresAt\x12\x16\n" +
-	"\x06active\x18\x05 \x01(\bR\x06active\"\x8f\x03\n" +
+	"\x06active\x18\x05 \x01(\bR\x06active\"\xac\x03\n" +
 	"\fInstanceInfo\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12>\n" +
@@ -3381,7 +3389,8 @@ const file_coralie_sfu_proto_rawDesc = "" +
 	"\x12started_at_unix_ms\x18\x04 \x01(\x03R\x0fstartedAtUnixMs\x12)\n" +
 	"\x10advertised_addrs\x18\x05 \x03(\tR\x0fadvertisedAddrs\x12\x17\n" +
 	"\anode_id\x18\x06 \x01(\tR\x06nodeId\x12R\n" +
-	"\fcapabilities\x18\a \x03(\v2..coralie.sfu.v1.InstanceInfo.CapabilitiesEntryR\fcapabilities\x1a?\n" +
+	"\fcapabilities\x18\a \x03(\v2..coralie.sfu.v1.InstanceInfo.CapabilitiesEntryR\fcapabilities\x12\x1b\n" +
+	"\tdomain_id\x18\b \x01(\tR\bdomainId\x1a?\n" +
 	"\x11CapabilitiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xc3\x01\n" +
