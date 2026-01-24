@@ -82,6 +82,22 @@ Every service exposes:
 - `rendition_switches_total`: Rendition switches
 - `keyframes_generated_total`: Keyframes generated
 - `active_speaker_changes_total`: Active speaker changes
+- `rooms_active`: Number of active rooms (for autoscaling input)
+- `capacity_used_ratio`: Capacity utilization ratio (0.0-1.0, for autoscaling input)
+- `overloaded`: Boolean flag indicating if instance is overloaded (for autoscaling input)
+
+**PolyCore Presence Fields** (published to Redis):
+- `instance_id`: Stable PolyCore instance identifier
+- `grpc_addr`: Public gRPC address for this instance
+- `rooms_active`: Current number of active rooms
+- `capacity_used_ratio`: Capacity utilization (min(1.0, rooms_active / soft_capacity))
+- `overloaded`: True if rooms_active >= hard_capacity
+- `updated_at_unix_ms`: Last update timestamp (Unix milliseconds)
+
+**Autoscaling Metrics**:
+- `rooms_active`: Used to determine when to scale up/down
+- `capacity_used_ratio`: Used to determine capacity pressure
+- `overloaded`: Used to trigger immediate scale-up
 
 #### EdgeRelay
 - `program_flows_active`: Active program flows

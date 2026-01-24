@@ -16,6 +16,9 @@ Services communicate within a trusted network:
 - **EdgeRelay ↔ EdgePop**: UDP RTP/RTCP (internal)
 - **PolyCore ↔ RoomDirectory**: gRPC (internal)
 - **EdgeGate ↔ PolyCore**: RTP/RTCP (internal)
+- **EdgeGate ↔ RoomDirectory**: gRPC (internal, for PolyCore allocation)
+- **RoomDirectory ↔ Redis**: Redis protocol (internal, source of truth for leases/epochs)
+- **PolyCore ↔ Redis**: Redis protocol (internal, for presence heartbeat)
 
 ### External Interfaces
 
@@ -73,6 +76,21 @@ spec:
 2. **API Keys**: For external API access
 3. **JWT Tokens**: For room access and ownership
 4. **OAuth2**: For user authentication (future)
+
+### Redis Trust Boundary
+
+**Redis is the source of truth for room allocation and PolyCore presence.**
+
+- **Network**: Redis must be on an internal network, not exposed to the internet
+- **Authentication**: Redis password authentication is supported (via `ROOMDIRECTORY_REDIS_PASSWORD`, `POLYCORE_REDIS_PASSWORD`)
+- **Access Control**: Only RoomDirectory and PolyCore services should access Redis
+- **Future**: Redis AUTH and ACLs should be configured for production
+- **Future**: mTLS between services and Redis (not implemented yet)
+
+**Security Considerations**:
+- Redis contains critical state (room ownership, epochs, presence)
+- Compromise of Redis could lead to room hijacking or denial of service
+- Ensure Redis is protected by network policies and authentication
 
 ## Encryption
 

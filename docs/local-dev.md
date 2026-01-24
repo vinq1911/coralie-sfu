@@ -386,6 +386,114 @@ Or clean all artifacts including services:
 make clean
 ```
 
+## Testing Allocator Model
+
+To test the allocator model (RoomService allocates PolyCore, EnsureRoom handshake):
+
+### 1. Start Redis
+
+```bash
+# Start Redis in Docker
+docker run -d --name redis-test -p 6379:6379 redis:7-alpine
+
+# Or use docker-compose (if added to docker-compose.yaml)
+docker-compose up -d redis
+```
+
+### 2. Start RoomService with Redis
+
+```bash
+cd submodules/roomdirectory
+ROOMDIRECTORY_REDIS_ADDR=localhost:6379 \
+ROOMDIRECTORY_REDIS_DB=0 \
+ROOM_LEASE_TTL_MS=4000 \
+PRESENCE_TTL_MS=6000 \
+make run
+```
+
+### 3. Start PolyCore with Redis
+
+```bash
+cd submodules/polycore
+POLYCORE_REDIS_ADDR=localhost:6379 \
+POLYCORE_REDIS_DB=0 \
+POLYCORE_GRPC_PUBLIC_ADDR=localhost:9092 \
+POLYCORE_ROOMS_SOFT_CAPACITY=8 \
+POLYCORE_ROOMS_HARD_CAPACITY=12 \
+make run
+```
+
+### 4. Test AllocatePolyCore
+
+```bash
+# Use grpcurl or similar tool
+grpcurl -plaintext localhost:9090 coralie.sfu.v1.RoomDirectory/AllocatePolyCore <<EOF
+{
+  "room_id": "test-room-1"
+}
+EOF
+```
+
+Expected response:
+```json
+{
+  "room_id": "test-room-1",
+  "epoch": 1,
+  "polycore_instance_id": "...",
+  "polycore_grpc_addr": "localhost:9092",
+  "lease_ttl_ms": 4000,
+  "expires_at_unix_ms": ...
+}
+```
+
+### 5. Verify Presence in Redis
+
+```bash
+# Check PolyCore presence
+redis-cli HGETALL "presence:polycore:<instance_id>"
+
+# Should show:
+# - instance_id
+# - grpc_addr
+# - rooms_active
+# - capacity_used_ratio
+# - overloaded
+# - updated_at_unix_ms
+```
+
+### 6. Test EnsureRoom
+
+```bash
+# Call PolyCore EnsureRoom
+grpcurl -plaintext localhost:9092 coralie.sfu.v1.ProgramSource/EnsureRoom <<EOF
+{
+  "room_id": "test-room-1",
+  "epoch": 1
+}
+EOF
+```
+
+Expected response:
+```json
+{
+  "ok": true,
+  "room_epoch": 1
+}
+```
+
+### 7. Test EdgeGate Handshake
+
+```bash
+# Start EdgeGate with RoomService configured
+cd submodules/edgegate
+ROOMDIRECTORY_ADDR=localhost:9090 \
+make run
+
+# EdgeGate will automatically call RoomService and EnsureRoom when participant joins
+```
+
+**Note**: Use separate Redis DB for testing (e.g., DB 1) to avoid conflicts with production data.
+
 ## Common Issues
 
 ### Port Conflicts
