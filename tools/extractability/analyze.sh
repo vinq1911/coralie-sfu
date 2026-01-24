@@ -1,6 +1,6 @@
 #!/bin/bash
-# Purpose: Analyze Go codebase for extractability metrics (bash 3.2 compatible).
-# If you are an AI agent: Keep analysis simple and compatible with macOS bash 3.2.
+# Purpose: Analyze Go codebase for extractability metrics (POSIX/bash compatible).
+# If you are an AI agent: Keep analysis simple and compatible with bash 3.2+ and Linux shells.
 
 set -euo pipefail
 
@@ -20,22 +20,6 @@ mkdir -p "$(dirname "$OUTPUT_FILE")"
 # Get git info
 IFS='|' read -r git_sha git_branch < <(get_git_info "$REPO_ROOT")
 
-# Initialize JSON structure
-TMP_JSON=$(mktemp)
-cat > "$TMP_JSON" <<EOF
-{
-  "generated_at": "$(date -u +'%Y-%m-%dT%H:%M:%SZ')",
-  "git": {
-    "sha": "$git_sha",
-    "branch": "$git_branch"
-  },
-  "modules": [],
-  "duplication_hints": [],
-  "risk_findings": [],
-  "notes": ["Simplified analysis for bash 3.2 compatibility"]
-}
-EOF
-
 # Find all Go modules
 log "Finding Go modules..."
 modules_list=""
@@ -54,50 +38,62 @@ fi
 
 log "Found $modules_count Go module(s)"
 
-# Process each module (simplified)
-MODULES_ARRAY=$(mktemp)
-echo "[]" > "$MODULES_ARRAY"
+# Build JSON output step by step
+{
+  cat <<EOF
+{
+  "generated_at": "$(date -u +'%Y-%m-%dT%H:%M:%SZ')",
+  "git": {
+    "sha": "$git_sha",
+    "branch": "$git_branch"
+  },
+  "modules": [
+EOF
 
-while IFS= read -r module_root; do
-  [ -z "$module_root" ] && continue
-  
-  log "Analyzing module: $module_root"
-  
-  # Skip if not a directory
-  if [ ! -d "$module_root" ]; then
-    log "WARNING: Module directory not found: $module_root"
-    continue
-  fi
-  
-  # Get module name from go.mod
-  module_name=$(get_module_name "$module_root" 2>/dev/null || echo "unknown")
-  module_rel_path=$(echo "$module_root" | sed "s|^\./||")
-  
-  # Count Go files
-  go_files=$(find "$module_root" -maxdepth 1 -name "*.go" -type f ! -name "*_test.go" 2>/dev/null | wc -l | tr -d ' ')
-  
-  # Simple package structure
-  module_obj=$(jq -n \
-    --arg name "$module_name" \
-    --arg root "$module_rel_path" \
-    --argjson go_files "$go_files" \
-    '{
-      name: $name,
-      root: $root,
-      go_files: $go_files,
-      packages: [],
-      summary: "Simplified analysis"
-    }')
-  
-  # Append to array
-  jq ". += [$module_obj]" "$MODULES_ARRAY" > "$MODULES_ARRAY.new"
-  mv "$MODULES_ARRAY.new" "$MODULES_ARRAY"
-done < <(echo "$modules_list" | grep -v '^$')
+  first=true
+  while IFS= read -r module_root; do
+    [ -z "$module_root" ] && continue
+    
+    log "Analyzing module: $module_root"
+    
+    # Skip if not a directory
+    if [ ! -d "$module_root" ]; then
+      log "WARNING: Module directory not found: $module_root"
+      continue
+    fi
+    
+    # Get module name from go.mod
+    module_name=$(get_module_name "$module_root" 2>/dev/null || echo "unknown")
+    module_rel_path=$(echo "$module_root" | sed "s|^\./||")
+    
+    # Count Go files
+    go_files=$(find "$module_root" -maxdepth 1 -name "*.go" -type f ! -name "*_test.go" 2>/dev/null | wc -l | tr -d ' ')
+    
+    # Add comma before each entry except the first
+    if [ "$first" = true ]; then
+      first=false
+    else
+      echo ","
+    fi
+    
+    cat <<MODULEEOF
+    {
+      "name": "$module_name",
+      "root": "$module_rel_path",
+      "go_files": $go_files,
+      "packages": [],
+      "summary": "Simplified analysis"
+    }
+MODULEEOF
+  done < <(echo "$modules_list" | grep -v '^$')
 
-# Finalize JSON
-jq --slurpfile modules "$MODULES_ARRAY" '.modules = $modules' "$TMP_JSON" > "$OUTPUT_FILE"
+  cat <<'EOF'
+  ],
+  "duplication_hints": [],
+  "risk_findings": [],
+  "notes": ["Analysis for bash 3.2+ and Linux compatibility"]
+}
+EOF
+} > "$OUTPUT_FILE"
 
 log "Analysis complete: $OUTPUT_FILE"
-
-# Cleanup
-rm -f "$TMP_JSON" "$MODULES_ARRAY"

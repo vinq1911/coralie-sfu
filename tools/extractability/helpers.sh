@@ -1,6 +1,6 @@
 #!/bin/bash
-# Purpose: Shared helper functions for extractability analysis scripts.
-# If you are an AI agent: Keep functions small, documented, reusable. No duplicate logic.
+# Purpose: Shared helper functions for extractability analysis scripts (POSIX/bash compatible).
+# If you are an AI agent: Use POSIX-compatible syntax. Keep functions small, documented, reusable.
 
 set -euo pipefail
 
@@ -54,14 +54,13 @@ find_go_modules() {
 is_std_import() {
   local import_path="$1"
   
-  # Standard library packages don't have dots (except for golang.org/x/* which are extended stdlib)
-  # This is approximate but fast
-  if [[ "$import_path" =~ ^[a-z][a-z0-9_/]*$ ]] && [[ ! "$import_path" =~ \. ]]; then
+  # Extended stdlib (golang.org/x/*)
+  if echo "$import_path" | grep -q '^golang\.org/x/'; then
     return 0
   fi
   
-  # Extended stdlib (golang.org/x/*)
-  if [[ "$import_path" =~ ^golang\.org/x/ ]]; then
+  # Standard library packages don't have dots
+  if echo "$import_path" | grep -qv '\.'; then
     return 0
   fi
   

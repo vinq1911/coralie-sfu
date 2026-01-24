@@ -1,6 +1,6 @@
 #!/bin/bash
-# Purpose: Render extractability analysis JSON into readable Markdown (bash 3.2 compatible).
-# If you are an AI agent: Keep output simple and compatible with macOS bash 3.2.
+# Purpose: Render extractability analysis JSON into readable Markdown (POSIX/bash compatible).
+# If you are an AI agent: Keep output simple and compatible with bash 3.2+ and Linux shells.
 
 set -euo pipefail
 
