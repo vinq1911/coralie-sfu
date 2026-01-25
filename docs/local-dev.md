@@ -333,6 +333,8 @@ make gen
 
 The `hack/webrtc-test` directory contains a Vite-based test client for WebRTC functionality. It is designed to be ported into the Admin UI later but is available as a standalone development tool.
 
+**Important**: EdgeGate requires **H.264-only for video** (audio uses Opus). If your browser cannot provide H.264 video, EdgeGate will reject the video track but audio will still work.
+
 ### Prerequisites
 
 - Node.js 18+

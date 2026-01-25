@@ -6,7 +6,7 @@
 import { ICEServer } from "./token";
 
 export interface RTCClientEvents {
-  onRemoteTrack?: (participantId: string, track: MediaStreamTrack) => void;
+  onRemoteTrack?: (participantId: string, track: MediaStreamTrack, receiver?: RTCRtpReceiver) => void;
   onParticipantJoined?: (participantId: string, displayName: string) => void;
   onParticipantLeft?: (participantId: string) => void;
   onRedirect?: (wsUrl: string) => void;
@@ -229,7 +229,21 @@ export class RTCClient {
         // Log track details for debugging
         console.log(`[RTCClient] Track details: id=${event.track.id}, kind=${event.track.kind}, enabled=${event.track.enabled}, readyState=${event.track.readyState}, muted=${event.track.muted}`);
         
-        this.events.onRemoteTrack?.(participantId, event.track);
+        // Get codec info from receiver if available
+        let codecInfo: string | undefined;
+        if (event.receiver) {
+          try {
+            const params = event.receiver.getParameters();
+            if (params.codecs && params.codecs.length > 0) {
+              codecInfo = params.codecs[0].mimeType;
+              console.log(`[RTCClient] Negotiated codec: ${codecInfo}`);
+            }
+          } catch (err) {
+            console.warn(`[RTCClient] Failed to get codec info: ${err}`);
+          }
+        }
+        
+        this.events.onRemoteTrack?.(participantId, event.track, event.receiver);
       };
 
       // Handle ICE candidates

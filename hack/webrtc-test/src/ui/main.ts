@@ -58,9 +58,9 @@ async function connect() {
           participantsDiv.innerHTML = "";
         }
       },
-      onRemoteTrack: (participantId, track) => {
+      onRemoteTrack: (participantId, track, receiver) => {
         console.log(`[main] Received remote track from ${participantId.substring(0, 8)}...: ${track.kind}`);
-        renderRemoteTrack(participantId, track);
+        renderRemoteTrack(participantId, track, receiver);
       },
       onError: (err) => {
         showStatus(`Error: ${err.message}`, true);
@@ -113,7 +113,7 @@ const remoteStreams: Map<string, MediaStream> = new Map();
 /**
  * Render a remote track from a participant.
  */
-function renderRemoteTrack(participantId: string, track: MediaStreamTrack): void {
+function renderRemoteTrack(participantId: string, track: MediaStreamTrack, receiver?: RTCRtpReceiver): void {
   const participantsDiv = document.getElementById("participants");
   if (!participantsDiv) return;
 
@@ -160,9 +160,16 @@ function renderRemoteTrack(participantId: string, track: MediaStreamTrack): void
     statusEl.style.color = "#999";
     statusEl.style.marginTop = "5px";
 
+    const codecEl = document.createElement("div");
+    codecEl.id = `codec-${participantId}`;
+    codecEl.style.fontSize = "10px";
+    codecEl.style.color = "#666";
+    codecEl.style.marginTop = "2px";
+
     container.appendChild(label);
     container.appendChild(videoEl);
     container.appendChild(statusEl);
+    container.appendChild(codecEl);
   }
 
   // Update video source
@@ -177,6 +184,33 @@ function renderRemoteTrack(participantId: string, track: MediaStreamTrack): void
     streamTracks: stream.getTracks().length,
     videoElementReady: videoEl.readyState,
   });
+
+  // Display codec information for video tracks
+  if (track.kind === "video" && receiver) {
+    const codecEl = document.getElementById(`codec-${participantId}`);
+    if (codecEl) {
+      try {
+        const params = receiver.getParameters();
+        if (params.codecs && params.codecs.length > 0) {
+          const codecMime = params.codecs[0].mimeType;
+          codecEl.textContent = `Codec: ${codecMime}`;
+          
+          // Check if H.264 is supported (EdgeGate requires H.264-only for video)
+          if (!codecMime.toLowerCase().includes("h264") && !codecMime.toLowerCase().includes("avc")) {
+            codecEl.style.color = "#d32f2f";
+            codecEl.textContent += " (⚠️ Non-H.264 - may be rejected by EdgeGate)";
+          } else {
+            codecEl.style.color = "#2e7d32";
+          }
+        } else {
+          codecEl.textContent = "Codec: unknown";
+        }
+      } catch (err) {
+        console.warn(`[main] Failed to get codec info: ${err}`);
+        codecEl.textContent = "Codec: unavailable";
+      }
+    }
+  }
 
   // Ensure video element plays
   videoEl.play().catch(err => {

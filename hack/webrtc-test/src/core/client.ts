@@ -13,7 +13,7 @@ import { MediaClient } from "./media";
 export interface EdgeGateRTCSessionEvents {
   onConnected?: () => void;
   onDisconnected?: () => void;
-  onRemoteTrack?: (participantId: string, track: MediaStreamTrack) => void;
+  onRemoteTrack?: (participantId: string, track: MediaStreamTrack, receiver?: RTCRtpReceiver) => void;
   onParticipantJoined?: (participantId: string, displayName: string) => void;
   onParticipantLeft?: (participantId: string) => void;
   onError?: (error: Error) => void;
@@ -95,7 +95,9 @@ export class EdgeGateRTCSession {
         tokenResponse.iceServers,
         mediaStream,
         {
-          onRemoteTrack: this.events.onRemoteTrack,
+          onRemoteTrack: (participantId, track, receiver) => {
+            this.events.onRemoteTrack?.(participantId, track, receiver);
+          },
           onParticipantJoined: this.events.onParticipantJoined,
           onParticipantLeft: this.events.onParticipantLeft,
           onRedirect: async (newWsUrl: string) => {
