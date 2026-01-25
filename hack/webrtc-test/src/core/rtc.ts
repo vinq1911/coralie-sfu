@@ -245,71 +245,83 @@ export class RTCClient {
     try {
       // Set remote description (EdgeGate's offer)
       await pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp }));
+      console.log(`[RTCClient] Set remote description (offer), ICE gathering state: ${pc.iceGatheringState}`);
       
       // Create answer (contains our tracks)
       const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
+      console.log(`[RTCClient] Created answer, ICE gathering state: ${pc.iceGatheringState}`);
       
-      // Wait for ICE gathering to complete or at least start
-      // ICE credentials (ice-ufrag/ice-pwd) are added when local description is set,
-      // but we want to wait for gathering to complete to include all candidates in the SDP
-      console.log(`[RTCClient] Waiting for ICE gathering (current state: ${pc.iceGatheringState})`);
+      // Set local description - this should trigger ICE gathering and add credentials
+      await pc.setLocalDescription(answer);
+      console.log(`[RTCClient] Set local description (answer), ICE gathering state: ${pc.iceGatheringState}`);
       
       // Check if SDP has ICE credentials (ice-ufrag/ice-pwd)
       const checkSDPHasCredentials = (sdp: string): boolean => {
         return sdp.includes("ice-ufrag") && sdp.includes("ice-pwd");
       };
       
+      // Wait for ICE gathering to start and credentials to be added
+      // The browser should add credentials when setLocalDescription is called,
+      // but sometimes it takes a moment for the SDP to be updated
       await new Promise<void>((resolve) => {
-        // Check if SDP already has credentials
-        const currentSDP = pc.localDescription?.sdp || "";
-        if (checkSDPHasCredentials(currentSDP) && pc.iceGatheringState !== "new") {
-          console.log(`[RTCClient] SDP has ICE credentials, ICE gathering state: ${pc.iceGatheringState}`);
+        // Check immediately
+        const initialSDP = pc.localDescription?.sdp || "";
+        if (checkSDPHasCredentials(initialSDP)) {
+          console.log(`[RTCClient] SDP already has ICE credentials`);
           resolve();
           return;
         }
         
         let resolved = false;
+        
+        // Listen for ICE gathering state changes
         const checkState = () => {
-          const sdp = pc.localDescription?.sdp || "";
-          console.log(`[RTCClient] ICE gathering state changed to: ${pc.iceGatheringState}, SDP has credentials: ${checkSDPHasCredentials(sdp)}`);
+          const currentSDP = pc.localDescription?.sdp || "";
+          const hasCredentials = checkSDPHasCredentials(currentSDP);
+          console.log(`[RTCClient] ICE gathering state: ${pc.iceGatheringState}, has credentials: ${hasCredentials}`);
           
-          // Resolve if gathering is complete OR if we have credentials and gathering has started
-          if ((pc.iceGatheringState === "complete" || 
-               (checkSDPHasCredentials(sdp) && pc.iceGatheringState === "gathering")) && !resolved) {
+          // Resolve when we have credentials OR when gathering completes
+          if ((hasCredentials || pc.iceGatheringState === "complete") && !resolved) {
             resolved = true;
             pc.removeEventListener("icegatheringstatechange", checkState);
             resolve();
           }
         };
         
-        // Add listener
         pc.addEventListener("icegatheringstatechange", checkState);
         
-        // Check again after adding listener
-        const sdp = pc.localDescription?.sdp || "";
-        if ((checkSDPHasCredentials(sdp) && pc.iceGatheringState !== "new") && !resolved) {
-          resolved = true;
-          pc.removeEventListener("icegatheringstatechange", checkState);
-          resolve();
-          return;
-        }
+        // Also poll the SDP periodically in case credentials are added without state change
+        const pollInterval = setInterval(() => {
+          if (resolved) {
+            clearInterval(pollInterval);
+            return;
+          }
+          
+          const currentSDP = pc.localDescription?.sdp || "";
+          if (checkSDPHasCredentials(currentSDP)) {
+            resolved = true;
+            pc.removeEventListener("icegatheringstatechange", checkState);
+            clearInterval(pollInterval);
+            console.log(`[RTCClient] SDP credentials detected via polling`);
+            resolve();
+          }
+        }, 100); // Check every 100ms
         
-        // Timeout after 3 seconds - if SDP has credentials, we can send it
-        // Even if gathering isn't complete, the credentials are what matter for the answer
+        // Timeout after 2 seconds
         setTimeout(() => {
           if (!resolved) {
             resolved = true;
             pc.removeEventListener("icegatheringstatechange", checkState);
+            clearInterval(pollInterval);
             const finalSDP = pc.localDescription?.sdp || "";
             if (checkSDPHasCredentials(finalSDP)) {
-              console.log(`[RTCClient] ICE gathering timeout but SDP has credentials, sending answer (state: ${pc.iceGatheringState})`);
+              console.log(`[RTCClient] Timeout but SDP has credentials`);
             } else {
-              console.warn(`[RTCClient] ICE gathering timeout and SDP missing credentials (state: ${pc.iceGatheringState}), sending anyway`);
+              console.error(`[RTCClient] ERROR: Timeout and SDP still missing credentials! State: ${pc.iceGatheringState}`);
             }
             resolve();
           }
-        }, 3000);
+        }, 2000);
       });
       
       // Get the updated SDP with ICE credentials
@@ -320,11 +332,15 @@ export class RTCClient {
       
       // Verify SDP has ICE credentials
       if (!finalAnswer.sdp.includes("ice-ufrag") || !finalAnswer.sdp.includes("ice-pwd")) {
-        console.error(`[RTCClient] WARNING: Answer SDP missing ICE credentials!`);
-        console.error(`[RTCClient] SDP preview: ${finalAnswer.sdp.substring(0, 200)}...`);
+        console.error(`[RTCClient] ERROR: Answer SDP missing ICE credentials after wait!`);
+        console.error(`[RTCClient] SDP preview: ${finalAnswer.sdp.substring(0, 300)}...`);
+        console.error(`[RTCClient] Full SDP length: ${finalAnswer.sdp.length}`);
+        // Still send it - the server might be able to handle it, or we'll get a clear error
+      } else {
+        console.log(`[RTCClient] Answer SDP has ICE credentials ✓`);
       }
       
-      console.log(`[RTCClient] Sending answer to EdgeGate with our tracks (ICE gathering: ${pc.iceGatheringState})`);
+      console.log(`[RTCClient] Sending answer to EdgeGate (ICE gathering: ${pc.iceGatheringState})`);
       this.send({
         type: "answer",
         data: {
