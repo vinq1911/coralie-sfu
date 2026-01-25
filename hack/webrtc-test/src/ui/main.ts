@@ -168,6 +168,21 @@ function renderRemoteTrack(participantId: string, track: MediaStreamTrack): void
   // Update video source
   videoEl.srcObject = stream;
 
+  // Log track and stream state for debugging
+  console.log(`[main] Rendering track for participant ${participantId.substring(0, 8)}...:`, {
+    trackId: track.id,
+    trackKind: track.kind,
+    trackEnabled: track.enabled,
+    trackReadyState: track.readyState,
+    streamTracks: stream.getTracks().length,
+    videoElementReady: videoEl.readyState,
+  });
+
+  // Ensure video element plays
+  videoEl.play().catch(err => {
+    console.error(`[main] Failed to play video for participant ${participantId.substring(0, 8)}...:`, err);
+  });
+
   // Handle track ended
   track.onended = () => {
     console.log(`[main] Remote track ended from ${participantId.substring(0, 8)}...`);
@@ -175,6 +190,15 @@ function renderRemoteTrack(participantId: string, track: MediaStreamTrack): void
     if (stream.getTracks().length === 0) {
       remoteStreams.delete(participantId);
     }
+  };
+
+  // Handle track mute/unmute
+  track.onmute = () => {
+    console.log(`[main] Track muted: ${track.kind} from ${participantId.substring(0, 8)}...`);
+  };
+  
+  track.onunmute = () => {
+    console.log(`[main] Track unmuted: ${track.kind} from ${participantId.substring(0, 8)}...`);
   };
 }
 

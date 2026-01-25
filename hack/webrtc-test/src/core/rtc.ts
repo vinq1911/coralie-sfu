@@ -234,23 +234,28 @@ export class RTCClient {
       pc.ontrack = (event) => {
         // In SFU model, EdgeGate forwards tracks from other participants
         // We need to identify which participant the track is from
-        // Strategy: If we have a most recent participant and this track hasn't been seen before,
-        // it's likely from that participant (tracks arrive after renegotiation offers)
+        // Strategy: When a participant joins, the next renegotiation offer brings their tracks
+        // We track the most recent participant and associate new tracks with them
         let participantId: string;
         
         if (this.tracksFromRecentParticipant.has(event.track.id)) {
           // We've seen this track before - it's from the most recent participant
           participantId = this.mostRecentJoinedParticipant || "unknown";
+          console.log(`[RTCClient] Received remote track from EdgeGate: ${event.track.kind} (from ${participantId.substring(0, 8)}... - known track)`);
         } else if (this.mostRecentJoinedParticipant) {
           // New track and we have a most recent participant - assume it's from them
           participantId = this.mostRecentJoinedParticipant;
           this.tracksFromRecentParticipant.add(event.track.id);
-          console.log(`[RTCClient] Received remote track from EdgeGate: ${event.track.kind} (from ${participantId.substring(0, 8)}...)`);
+          console.log(`[RTCClient] Received remote track from EdgeGate: ${event.track.kind} (from ${participantId.substring(0, 8)}... - new track, streamId: ${event.track.id})`);
         } else {
           // No recent participant - use generic ID (shouldn't happen in normal flow)
+          // This can happen if tracks arrive before participant-joined event
           participantId = "remote";
-          console.log(`[RTCClient] Received remote track from EdgeGate: ${event.track.kind} (participant unknown)`);
+          console.warn(`[RTCClient] Received remote track from EdgeGate: ${event.track.kind} (participant unknown - no recent participant)`);
         }
+        
+        // Log track details for debugging
+        console.log(`[RTCClient] Track details: id=${event.track.id}, kind=${event.track.kind}, enabled=${event.track.enabled}, readyState=${event.track.readyState}, muted=${event.track.muted}`);
         
         this.events.onRemoteTrack?.(participantId, event.track);
       };
