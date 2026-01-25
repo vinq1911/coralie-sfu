@@ -97,53 +97,6 @@
         <div id="participants"></div>
     </div>
 
-    <script>
-        // Status display helper
-        function showStatus(message, isError = false) {
-            const statusEl = document.getElementById("status");
-            statusEl.textContent = message;
-            statusEl.className = "status " + (isError ? "error" : "ok");
-            statusEl.style.display = "block";
-        }
-
-        // Placeholder for main client instance
-        let client = null;
-
-        // TODO: Import and initialize EdgeGateRTCSession here
-        async function connect() {
-            try {
-                showStatus("Connecting...");
-                // TODO: Implement connect logic
-                showStatus("Connected!");
-                document.getElementById("connectBtn").disabled = true;
-                document.getElementById("disconnectBtn").disabled = false;
-            } catch (err) {
-                showStatus(`Error: ${err.message}`, true);
-            }
-        }
-
-        async function disconnect() {
-            try {
-                // TODO: Implement disconnect logic
-                showStatus("Disconnected");
-                document.getElementById("connectBtn").disabled = false;
-                document.getElementById("disconnectBtn").disabled = true;
-            } catch (err) {
-                showStatus(`Error: ${err.message}`, true);
-            }
-        }
-
-        function toggleAudio() {
-            // TODO: Implement audio toggle
-            const btn = document.getElementById("audioBtn");
-            btn.textContent = btn.textContent === "🔊 Mute Audio" ? "🔇 Unmute Audio" : "🔊 Mute Audio";
-        }
-
-        function toggleVideo() {
-            // TODO: Implement video toggle
-            const btn = document.getElementById("videoBtn");
-            btn.textContent = btn.textContent === "📹 Stop Video" ? "📹 Start Video" : "📹 Stop Video";
-        }
-    </script>
+    <script type="module" src="/src/ui/main.ts"></script>
 </body>
 </html>
