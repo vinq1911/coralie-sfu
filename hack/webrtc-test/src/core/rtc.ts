@@ -264,50 +264,70 @@ export class RTCClient {
       // - Update the localDescription property with the updated SDP
       await pc.setLocalDescription(answer);
       
-      // Step 4: Wait for ICE gathering to complete
-      // Following Pion's approach: wait for gathering to complete to ensure SDP has all candidates
-      // The SDP should already have credentials after setLocalDescription, but we wait for gathering
-      // to complete to include all ICE candidates in the SDP (though we use trickle ICE in practice)
-      await new Promise<void>((resolve) => {
-        // Check if gathering is already complete
-        if (pc.iceGatheringState === "complete") {
-          resolve();
-          return;
-        }
-        
-        // Wait for gathering to complete
-        const onGatheringStateChange = () => {
-          if (pc.iceGatheringState === "complete") {
-            pc.removeEventListener("icegatheringstatechange", onGatheringStateChange);
-            resolve();
-          }
-        };
-        
-        pc.addEventListener("icegatheringstatechange", onGatheringStateChange);
-        
-        // Safety timeout (shouldn't be needed, but prevents hanging)
-        setTimeout(() => {
-          pc.removeEventListener("icegatheringstatechange", onGatheringStateChange);
-          console.warn(`[RTCClient] ICE gathering timeout (state: ${pc.iceGatheringState}), proceeding anyway`);
-          resolve();
-        }, 10000); // 10 second timeout
-      });
+      // Step 4: Verify credentials are present immediately after setLocalDescription
+      // According to WebRTC spec, credentials should be added synchronously
+      const localDesc = pc.localDescription;
+      if (!localDesc) {
+        throw new Error("Local description not set after setLocalDescription()");
+      }
       
-      // Step 5: Get the final SDP from localDescription
-      // This should have ICE credentials and all gathered candidates
+      // Check if SDP has ICE credentials (required by WebRTC spec)
+      if (!localDesc.sdp.includes("ice-ufrag") || !localDesc.sdp.includes("ice-pwd")) {
+        // This should never happen according to spec, but let's check the answer SDP too
+        console.error(`[RTCClient] ERROR: Answer SDP missing ICE credentials after setLocalDescription()`);
+        console.error(`[RTCClient] Answer SDP from createAnswer():`, answer.sdp.substring(0, 200));
+        console.error(`[RTCClient] Local description SDP:`, localDesc.sdp.substring(0, 200));
+        console.error(`[RTCClient] ICE gathering state: ${pc.iceGatheringState}`);
+        console.error(`[RTCClient] Signaling state: ${pc.signalingState}`);
+        throw new Error(`Answer SDP missing ICE credentials after setLocalDescription(). This violates WebRTC spec.`);
+      }
+      
+      console.log(`[RTCClient] Answer SDP has ICE credentials ✓ (gathering state: ${pc.iceGatheringState})`);
+      
+      // Step 5: Wait for ICE gathering to complete (optional, for including candidates in SDP)
+      // In practice, we use trickle ICE, so we don't need to wait, but it's good practice
+      // to wait a bit for initial candidates to be gathered
+      if (pc.iceGatheringState !== "complete") {
+        await new Promise<void>((resolve) => {
+          // Check if gathering is already complete
+          if (pc.iceGatheringState === "complete") {
+            resolve();
+            return;
+          }
+          
+          // Wait for gathering to complete
+          const onGatheringStateChange = () => {
+            if (pc.iceGatheringState === "complete") {
+              pc.removeEventListener("icegatheringstatechange", onGatheringStateChange);
+              resolve();
+            }
+          };
+          
+          pc.addEventListener("icegatheringstatechange", onGatheringStateChange);
+          
+          // Timeout after 5 seconds - we don't need to wait forever since we use trickle ICE
+          setTimeout(() => {
+            pc.removeEventListener("icegatheringstatechange", onGatheringStateChange);
+            console.log(`[RTCClient] ICE gathering not complete (state: ${pc.iceGatheringState}), proceeding with trickle ICE`);
+            resolve();
+          }, 5000);
+        });
+      }
+      
+      // Step 6: Get the final SDP (may have more candidates now)
       const finalAnswer = pc.localDescription;
       if (!finalAnswer) {
-        throw new Error("Local description not set");
+        throw new Error("Local description lost");
       }
       
-      // Verify SDP has ICE credentials (required by WebRTC spec)
+      // Verify credentials are still present
       if (!finalAnswer.sdp.includes("ice-ufrag") || !finalAnswer.sdp.includes("ice-pwd")) {
-        throw new Error(`Answer SDP missing ICE credentials after setLocalDescription. This should not happen according to WebRTC spec.`);
+        throw new Error(`Answer SDP lost ICE credentials during gathering. This should not happen.`);
       }
       
-      console.log(`[RTCClient] Answer SDP ready with ICE credentials (gathering: ${pc.iceGatheringState})`);
+      console.log(`[RTCClient] Sending answer to EdgeGate (gathering: ${pc.iceGatheringState})`);
       
-      // Step 6: Send answer to EdgeGate
+      // Step 7: Send answer to EdgeGate
       this.send({
         type: "answer",
         data: {
