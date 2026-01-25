@@ -20,6 +20,7 @@ export class RTCClient {
   private localParticipantId: string | null = null;
   private mediaStream: MediaStream | null = null;
   private iceServers: ICEServer[] = [];
+  private pendingICECandidates: Array<{candidate: string, sdpMid: string | null, sdpMLineIndex: number | null}> = []; // Buffer for ICE candidates received before PC is created
 
   constructor() {
     this.events = {};
@@ -141,7 +142,21 @@ export class RTCClient {
       case "ice":
         // Handle ICE candidate from EdgeGate
         console.log(`[RTCClient] Received ICE candidate from EdgeGate`);
-        await this.handleICECandidate("edgegate", msg.data?.candidate, msg.data?.sdp_mid, msg.data?.sdp_mline_index);
+        const pcKey = "edgegate";
+        const pc = this.peerConnections.get(pcKey);
+        
+        if (!pc) {
+          // PeerConnection doesn't exist yet, buffer the candidate
+          console.log(`[RTCClient] Buffering ICE candidate (PC not created yet)`);
+          this.pendingICECandidates.push({
+            candidate: msg.data?.candidate,
+            sdpMid: msg.data?.sdp_mid || null,
+            sdpMLineIndex: msg.data?.sdp_mline_index || null,
+          });
+        } else {
+          // PC exists, handle immediately
+          await this.handleICECandidate(pcKey, msg.data?.candidate, msg.data?.sdp_mid, msg.data?.sdp_mline_index);
+        }
         break;
 
       case "redirect":
@@ -219,23 +234,59 @@ export class RTCClient {
       };
 
       this.peerConnections.set(pcKey, pc);
+      
+      // Process any pending ICE candidates that arrived before the PC was created
+      for (const pendingCandidate of this.pendingICECandidates) {
+        await this.handleICECandidate(pcKey, pendingCandidate.candidate, pendingCandidate.sdpMid, pendingCandidate.sdpMLineIndex);
+      }
+      this.pendingICECandidates = []; // Clear buffer
     }
 
     try {
       // Set remote description (EdgeGate's offer)
       await pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp }));
       
-      // Create and send answer (contains our tracks)
+      // Create answer (contains our tracks)
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       
-      console.log(`[RTCClient] Sending answer to EdgeGate with our tracks`);
+      // Wait for ICE gathering to complete before sending answer
+      // This ensures the answer SDP includes ICE credentials (ice-ufrag/ice-pwd)
+      await new Promise<void>((resolve) => {
+        if (pc.iceGatheringState === "complete") {
+          resolve();
+          return;
+        }
+        
+        const checkState = () => {
+          if (pc.iceGatheringState === "complete") {
+            pc.removeEventListener("icegatheringstatechange", checkState);
+            resolve();
+          }
+        };
+        pc.addEventListener("icegatheringstatechange", checkState);
+        
+        // Timeout after 5 seconds to avoid waiting forever
+        setTimeout(() => {
+          pc.removeEventListener("icegatheringstatechange", checkState);
+          console.warn("[RTCClient] ICE gathering timeout, sending answer anyway");
+          resolve();
+        }, 5000);
+      });
+      
+      // Get the updated SDP with ICE credentials
+      const finalAnswer = pc.localDescription;
+      if (!finalAnswer) {
+        throw new Error("Local description not set");
+      }
+      
+      console.log(`[RTCClient] Sending answer to EdgeGate with our tracks (ICE gathering: ${pc.iceGatheringState})`);
       this.send({
         type: "answer",
         data: {
           from: this.localParticipantId,
           to: "edgegate",
-          sdp: answer.sdp,
+          sdp: finalAnswer.sdp,
         },
       });
     } catch (err) {
