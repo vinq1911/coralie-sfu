@@ -27,6 +27,7 @@ export class RTCClient {
    */
   async connect(
     wsUrl: string,
+    token: string,
     iceServers: ICEServer[],
     mediaStream: MediaStream,
     events: RTCClientEvents
@@ -35,8 +36,11 @@ export class RTCClient {
 
     return new Promise((resolve, reject) => {
       const url = new URL(wsUrl);
-      // Add token to query (passed by caller)
-      this.ws = new WebSocket(url.toString());
+      // Add token to query parameter (required by EdgeGate)
+      url.searchParams.set("token", token);
+      const wsUrlWithToken = url.toString();
+      console.log("[RTCClient] Connecting to WebSocket:", wsUrlWithToken.substring(0, 50) + "...");
+      this.ws = new WebSocket(wsUrlWithToken);
 
       this.ws.onopen = () => {
         console.log("WebSocket connected");
@@ -53,14 +57,19 @@ export class RTCClient {
         }
       };
 
-      this.ws.onerror = (err) => {
-        const error = new Error(`WebSocket error: ${err}`);
+      this.ws.onerror = (event: Event) => {
+        console.error("[RTCClient] WebSocket error event:", event);
+        const error = new Error(`WebSocket connection failed: ${event.type}`);
         this.events.onError?.(error);
         reject(error);
       };
 
-      this.ws.onclose = () => {
-        console.log("WebSocket closed");
+      this.ws.onclose = (event: CloseEvent) => {
+        console.log("[RTCClient] WebSocket closed:", {
+          code: event.code,
+          reason: event.reason,
+          wasClean: event.wasClean,
+        });
       };
     });
   }

@@ -90,6 +90,7 @@ export class EdgeGateRTCSession {
       console.log("[EdgeGateRTCSession] Step 5: Connecting to WebSocket:", tokenResponse.ws_url);
       await this.rtcClient.connect(
         tokenResponse.ws_url,
+        tokenResponse.token,
         tokenResponse.iceServers,
         mediaStream,
         {
