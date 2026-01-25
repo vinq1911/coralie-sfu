@@ -105,10 +105,15 @@ export class RTCClient {
         }
         
         // Join confirmed; create PeerConnection and send offer to each existing participant
+        // Only create offer if we are the initiator (lexicographically smaller ID)
         if (msg.data?.existing_participants) {
           for (const participant of msg.data.existing_participants) {
-            console.log(`[RTCClient] Creating offer for existing participant: ${participant.participant_id.substring(0, 8)}...`);
-            await this.createOfferForParticipant(participant.participant_id);
+            if (this.shouldCreateOffer(participant.participant_id)) {
+              console.log(`[RTCClient] Creating offer for existing participant: ${participant.participant_id.substring(0, 8)}...`);
+              await this.createOfferForParticipant(participant.participant_id);
+            } else {
+              console.log(`[RTCClient] Waiting for offer from existing participant: ${participant.participant_id.substring(0, 8)}...`);
+            }
           }
         }
         break;
@@ -118,9 +123,13 @@ export class RTCClient {
           msg.data?.participant_id,
           msg.data?.display_name
         );
-        // Create offer to new participant
-        console.log(`[RTCClient] Creating offer for new participant: ${msg.data?.participant_id.substring(0, 8)}...`);
-        await this.createOfferForParticipant(msg.data?.participant_id);
+        // Only create offer if we are the initiator (lexicographically smaller ID)
+        if (this.shouldCreateOffer(msg.data?.participant_id)) {
+          console.log(`[RTCClient] Creating offer for new participant: ${msg.data?.participant_id.substring(0, 8)}...`);
+          await this.createOfferForParticipant(msg.data?.participant_id);
+        } else {
+          console.log(`[RTCClient] Waiting for offer from new participant: ${msg.data?.participant_id.substring(0, 8)}...`);
+        }
         break;
 
       case "participant-left":
@@ -161,11 +170,33 @@ export class RTCClient {
   }
 
   /**
+   * Determine if we should create an offer (initiator) or wait for an offer (responder).
+   * Uses lexicographic comparison: participant with smaller ID is the initiator.
+   */
+  private shouldCreateOffer(participantId: string): boolean {
+    if (!this.localParticipantId) {
+      return false;
+    }
+    // If we already have a PeerConnection for this participant, don't create another offer
+    if (this.peerConnections.has(participantId)) {
+      return false;
+    }
+    // Participant with lexicographically smaller ID creates the offer
+    return this.localParticipantId < participantId;
+  }
+
+  /**
    * Create a PeerConnection for a participant and send an offer.
    */
   private async createOfferForParticipant(participantId: string): Promise<void> {
     if (!this.mediaStream || !this.localParticipantId) {
       console.error("[RTCClient] Cannot create offer: missing media stream or participant ID");
+      return;
+    }
+
+    // Don't create offer if PeerConnection already exists (we're the responder)
+    if (this.peerConnections.has(participantId)) {
+      console.log(`[RTCClient] PeerConnection already exists for ${participantId.substring(0, 8)}..., skipping offer creation`);
       return;
     }
 
@@ -244,6 +275,17 @@ export class RTCClient {
 
     // Get or create PeerConnection
     let pc = this.peerConnections.get(fromParticipantId);
+    
+    // Safety check: if we already have a PeerConnection, we shouldn't be receiving an offer
+    // (we should be receiving an answer instead). This can happen in race conditions.
+    if (pc && pc.signalingState !== "stable") {
+      console.warn(`[RTCClient] Received offer from ${fromParticipantId.substring(0, 8)}... but PeerConnection is in ${pc.signalingState} state. This shouldn't happen with deterministic offer rule.`);
+      // Close the existing connection and create a new one
+      pc.close();
+      this.peerConnections.delete(fromParticipantId);
+      pc = null;
+    }
+    
     if (!pc) {
       // Create new PeerConnection
       pc = new RTCPeerConnection({
