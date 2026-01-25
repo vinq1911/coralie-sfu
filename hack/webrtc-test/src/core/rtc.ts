@@ -148,8 +148,8 @@ export class RTCClient {
         
         // If this is a renegotiation offer and we have a most recent participant,
         // tracks that arrive after this offer are from that participant
-        const pcKey = "edgegate";
-        const existingPC = this.peerConnections.get(pcKey);
+        const offerPcKey = "edgegate";
+        const existingPC = this.peerConnections.get(offerPcKey);
         if (existingPC && this.mostRecentJoinedParticipant) {
           // This is a renegotiation offer - next tracks will be from mostRecentJoinedParticipant
           console.log(`[RTCClient] Renegotiation offer - next tracks will be from ${this.mostRecentJoinedParticipant.substring(0, 8)}...`);
@@ -168,8 +168,8 @@ export class RTCClient {
       case "ice_candidate":
         // Handle ICE candidate from EdgeGate (support both "ice" and "ice_candidate" for compatibility)
         console.log(`[RTCClient] Received ICE candidate from EdgeGate`);
-        const pcKey = "edgegate";
-        const pc = this.peerConnections.get(pcKey);
+        const icePcKey = "edgegate";
+        const pc = this.peerConnections.get(icePcKey);
         
         if (!pc) {
           // PeerConnection doesn't exist yet, buffer the candidate
@@ -181,7 +181,7 @@ export class RTCClient {
           });
         } else {
           // PC exists, handle immediately
-          await this.handleICECandidate(pcKey, msg.data?.candidate, msg.data?.sdp_mid, msg.data?.sdp_mline_index);
+          await this.handleICECandidate(icePcKey, msg.data?.candidate, msg.data?.sdp_mid, msg.data?.sdp_mline_index);
         }
         break;
 
