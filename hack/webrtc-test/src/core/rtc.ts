@@ -102,7 +102,9 @@ export class RTCClient {
         // Store local participant ID
         if (msg.data?.participant_id) {
           this.localParticipantId = msg.data.participant_id;
-          console.log(`[RTCClient] Local participant ID: ${this.localParticipantId.substring(0, 8)}...`);
+          if (this.localParticipantId) {
+            console.log(`[RTCClient] Local participant ID: ${this.localParticipantId.substring(0, 8)}...`);
+          }
         }
         
         // Join confirmed; wait for offer from EdgeGate (SFU model: EdgeGate creates offers)
@@ -177,7 +179,7 @@ export class RTCClient {
    * Handle incoming offer from EdgeGate - create answer with our tracks.
    * In SFU model, EdgeGate creates offers to request our tracks.
    */
-  private async handleOfferFromEdgeGate(edgeGateId: string, sdp: string): Promise<void> {
+  private async handleOfferFromEdgeGate(_edgeGateId: string, sdp: string): Promise<void> {
     if (!this.mediaStream || !this.localParticipantId) {
       console.error("[RTCClient] Cannot handle offer: missing media stream or participant ID");
       return;
@@ -230,7 +232,10 @@ export class RTCClient {
 
       // Handle connection state changes
       pc.onconnectionstatechange = () => {
-        console.log(`[RTCClient] Connection state with EdgeGate: ${pc.connectionState}`);
+        const currentPC = this.peerConnections.get(pcKey);
+        if (currentPC) {
+          console.log(`[RTCClient] Connection state with EdgeGate: ${currentPC.connectionState}`);
+        }
       };
 
       this.peerConnections.set(pcKey, pc);
