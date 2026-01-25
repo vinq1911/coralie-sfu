@@ -18,6 +18,7 @@ export interface EdgeGateRTCSessionEvents {
   onParticipantLeft?: (participantId: string) => void;
   onError?: (error: Error) => void;
   onRedirect?: (newWsUrl: string) => void;
+  onConnectionStateChange?: (connectionState: RTCPeerConnectionState, iceConnectionState: RTCIceConnectionState) => void;
 }
 
 /**
@@ -107,6 +108,7 @@ export class EdgeGateRTCSession {
             console.error("[EdgeGateRTCSession] RTC error:", err);
             this.events.onError?.(err);
           },
+          onConnectionStateChange: this.events.onConnectionStateChange,
         }
       );
 

@@ -127,11 +127,25 @@ function renderRemoteTrack(participantId: string, track: MediaStreamTrack): void
   // Add track to stream
   stream.addTrack(track);
 
+  // Find or create container for this participant
+  let container = document.getElementById(`participant-${participantId}`) as HTMLDivElement;
+  if (!container) {
+    container = document.createElement("div");
+    container.id = `participant-${participantId}`;
+    container.style.marginBottom = "20px";
+    participantsDiv.appendChild(container);
+  }
+
   // Find or create video element for this participant
-  let videoEl = document.getElementById(`remote-${participantId}`) as HTMLVideoElement;
+  let videoEl = container.querySelector("video") as HTMLVideoElement;
   if (!videoEl) {
+    const label = document.createElement("div");
+    label.textContent = `Participant ${participantId.substring(0, 8)}...`;
+    label.style.fontSize = "12px";
+    label.style.marginBottom = "5px";
+    label.style.color = "#666";
+
     videoEl = document.createElement("video");
-    videoEl.id = `remote-${participantId}`;
     videoEl.autoplay = true;
     videoEl.playsInline = true;
     videoEl.style.width = "100%";
@@ -140,16 +154,15 @@ function renderRemoteTrack(participantId: string, track: MediaStreamTrack): void
     videoEl.style.borderRadius = "4px";
     videoEl.style.marginTop = "10px";
 
-    const label = document.createElement("div");
-    label.textContent = `Participant ${participantId.substring(0, 8)}...`;
-    label.style.fontSize = "12px";
-    label.style.marginBottom = "5px";
-    label.style.color = "#666";
+    const statusEl = document.createElement("div");
+    statusEl.id = `status-${participantId}`;
+    statusEl.style.fontSize = "10px";
+    statusEl.style.color = "#999";
+    statusEl.style.marginTop = "5px";
 
-    const container = document.createElement("div");
     container.appendChild(label);
     container.appendChild(videoEl);
-    participantsDiv.appendChild(container);
+    container.appendChild(statusEl);
   }
 
   // Update video source
@@ -161,9 +174,32 @@ function renderRemoteTrack(participantId: string, track: MediaStreamTrack): void
     stream.removeTrack(track);
     if (stream.getTracks().length === 0) {
       remoteStreams.delete(participantId);
-      videoEl.remove();
     }
   };
+}
+
+/**
+ * Remove a remote participant's media elements.
+ */
+function removeRemoteParticipant(participantId: string): void {
+  const container = document.getElementById(`participant-${participantId}`);
+  if (container) {
+    container.remove();
+  }
+  remoteStreams.delete(participantId);
+}
+
+/**
+ * Update connection status display.
+ */
+function updateConnectionStatus(connectionState: RTCPeerConnectionState, iceConnectionState: RTCIceConnectionState): void {
+  const statusEl = document.getElementById("status");
+  if (!statusEl) return;
+  
+  const statusText = `Connection: ${connectionState} | ICE: ${iceConnectionState}`;
+  statusEl.textContent = statusText;
+  statusEl.className = "status " + (connectionState === "connected" ? "ok" : connectionState === "failed" ? "error" : "");
+  statusEl.style.display = "block";
 }
 
 function toggleAudio() {

@@ -11,6 +11,7 @@ export interface RTCClientEvents {
   onParticipantLeft?: (participantId: string) => void;
   onRedirect?: (wsUrl: string) => void;
   onError?: (error: Error) => void;
+  onConnectionStateChange?: (connectionState: RTCPeerConnectionState, iceConnectionState: RTCIceConnectionState) => void;
 }
 
 export class RTCClient {
@@ -237,6 +238,16 @@ export class RTCClient {
         const currentPC = this.peerConnections.get(pcKey);
         if (currentPC) {
           console.log(`[RTCClient] Connection state with EdgeGate: ${currentPC.connectionState}`);
+          this.events.onConnectionStateChange?.(currentPC.connectionState, currentPC.iceConnectionState);
+        }
+      };
+
+      // Handle ICE connection state changes
+      pc.oniceconnectionstatechange = () => {
+        const currentPC = this.peerConnections.get(pcKey);
+        if (currentPC) {
+          console.log(`[RTCClient] ICE connection state with EdgeGate: ${currentPC.iceConnectionState}`);
+          this.events.onConnectionStateChange?.(currentPC.connectionState, currentPC.iceConnectionState);
         }
       };
 
