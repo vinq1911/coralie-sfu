@@ -76,8 +76,8 @@
                 <input type="text" id="edgeGateUrl" placeholder="EdgeGate URL (http://localhost:8080)" value="http://localhost:8080">
                 <input type="text" id="roomId" placeholder="Room ID" value="test-room-1">
                 <input type="text" id="displayName" placeholder="Display Name" value="Test User">
-                <button id="connectBtn" onclick="connect()">Connect</button>
-                <button id="disconnectBtn" onclick="disconnect()" disabled>Disconnect</button>
+                <button id="connectBtn">Connect</button>
+                <button id="disconnectBtn" disabled>Disconnect</button>
             </div>
             <div id="status" class="status" style="display:none;"></div>
         </div>
@@ -86,8 +86,8 @@
             <h2>Local Media</h2>
             <video id="localVideo" autoplay muted playsinline></video>
             <div class="controls" style="margin-top: 10px;">
-                <button id="audioBtn" onclick="toggleAudio()">🔊 Mute Audio</button>
-                <button id="videoBtn" onclick="toggleVideo()">📹 Stop Video</button>
+                <button id="audioBtn">🔊 Mute Audio</button>
+                <button id="videoBtn">📹 Stop Video</button>
             </div>
         </div>
     </div>

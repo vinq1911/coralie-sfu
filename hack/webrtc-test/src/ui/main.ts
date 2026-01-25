@@ -135,8 +135,5 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-// Export for inline handlers (if needed)
-(window as any).connect = connect;
-(window as any).disconnect = disconnect;
-(window as any).toggleAudio = toggleAudio;
-(window as any).toggleVideo = toggleVideo;
+// Note: Event handlers are attached via addEventListener in DOMContentLoaded.
+// No need to export to window since we're not using inline onclick handlers.
