@@ -22,10 +22,6 @@ export class RTCClient {
   private mediaStream: MediaStream | null = null;
   private iceServers: ICEServer[] = [];
   private pendingICECandidates: Array<{candidate: string, sdpMid: string | null, sdpMLineIndex: number | null}> = []; // Buffer for ICE candidates received before PC is created
-  // Track which participant each track belongs to
-  // Strategy: When a participant joins, the next renegotiation offer and tracks are from that participant
-  private mostRecentJoinedParticipant: string | null = null; // Most recently joined participant ID
-  private tracksFromRecentParticipant: Set<string> = new Set(); // Track IDs from the most recent participant
 
   constructor() {
     this.events = {};
@@ -127,13 +123,6 @@ export class RTCClient {
         );
         // In SFU model, EdgeGate will handle forwarding tracks from new participants
         console.log(`[RTCClient] New participant joined: ${joinedParticipantId?.substring(0, 8)}... (EdgeGate will forward their tracks)`);
-        
-        // Track this as the most recently joined participant
-        // Tracks that arrive after the next renegotiation offer will be from this participant
-        if (joinedParticipantId) {
-          this.mostRecentJoinedParticipant = joinedParticipantId;
-          this.tracksFromRecentParticipant.clear(); // Clear previous tracking
-        }
         break;
 
       case "participant-left":
@@ -145,16 +134,6 @@ export class RTCClient {
         // Handle offer from EdgeGate (SFU model: EdgeGate is always the offerer)
         const offerFrom = msg.data?.from || "edgegate";
         console.log(`[RTCClient] Received offer from ${offerFrom}`);
-        
-        // If this is a renegotiation offer and we have a most recent participant,
-        // tracks that arrive after this offer are from that participant
-        const offerPcKey = "edgegate";
-        const existingPC = this.peerConnections.get(offerPcKey);
-        if (existingPC && this.mostRecentJoinedParticipant) {
-          // This is a renegotiation offer - next tracks will be from mostRecentJoinedParticipant
-          console.log(`[RTCClient] Renegotiation offer - next tracks will be from ${this.mostRecentJoinedParticipant.substring(0, 8)}...`);
-        }
-        
         await this.handleOfferFromEdgeGate(offerFrom, msg.data?.sdp);
         break;
 
@@ -233,25 +212,18 @@ export class RTCClient {
       // Handle remote tracks from EdgeGate (tracks from other participants)
       pc.ontrack = (event) => {
         // In SFU model, EdgeGate forwards tracks from other participants
-        // We need to identify which participant the track is from
-        // Strategy: When a participant joins, the next renegotiation offer brings their tracks
-        // We track the most recent participant and associate new tracks with them
-        let participantId: string;
+        // EdgeGate encodes the source participant ID in the stream ID: "participant-{participantID}-{originalStreamID}"
+        let participantId: string = "unknown";
         
-        if (this.tracksFromRecentParticipant.has(event.track.id)) {
-          // We've seen this track before - it's from the most recent participant
-          participantId = this.mostRecentJoinedParticipant || "unknown";
-          console.log(`[RTCClient] Received remote track from EdgeGate: ${event.track.kind} (from ${participantId.substring(0, 8)}... - known track)`);
-        } else if (this.mostRecentJoinedParticipant) {
-          // New track and we have a most recent participant - assume it's from them
-          participantId = this.mostRecentJoinedParticipant;
-          this.tracksFromRecentParticipant.add(event.track.id);
-          console.log(`[RTCClient] Received remote track from EdgeGate: ${event.track.kind} (from ${participantId.substring(0, 8)}... - new track, streamId: ${event.track.id})`);
+        // Extract participant ID from stream ID
+        // Format: "participant-{participantID}-{originalStreamID}"
+        const streamId = event.streams[0]?.id || "";
+        const streamIdMatch = streamId.match(/^participant-([^-]+)-/);
+        if (streamIdMatch && streamIdMatch[1]) {
+          participantId = streamIdMatch[1];
+          console.log(`[RTCClient] Received remote track from EdgeGate: ${event.track.kind} (from participant ${participantId.substring(0, 8)}..., streamId: ${streamId})`);
         } else {
-          // No recent participant - use generic ID (shouldn't happen in normal flow)
-          // This can happen if tracks arrive before participant-joined event
-          participantId = "remote";
-          console.warn(`[RTCClient] Received remote track from EdgeGate: ${event.track.kind} (participant unknown - no recent participant)`);
+          console.warn(`[RTCClient] Received remote track with unexpected stream ID format: ${streamId} (track: ${event.track.kind})`);
         }
         
         // Log track details for debugging
