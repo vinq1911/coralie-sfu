@@ -266,9 +266,9 @@ export class RTCClient {
       console.log(`[RTCClient] Created answer, checking for ICE credentials...`);
       
       // Check if answer already has credentials (sometimes they're added during createAnswer)
-      if (!answer.sdp.includes("ice-ufrag") || !answer.sdp.includes("ice-pwd")) {
+      if (answer.sdp && (!answer.sdp.includes("ice-ufrag") || !answer.sdp.includes("ice-pwd"))) {
         console.warn(`[RTCClient] Answer SDP missing credentials after createAnswer, will wait for setLocalDescription...`);
-      } else {
+      } else if (answer.sdp) {
         console.log(`[RTCClient] Answer SDP already has ICE credentials ✓`);
       }
       
