@@ -248,17 +248,41 @@ export class RTCClient {
     }
 
     try {
+      // Verify offer has ICE credentials (should have them since server waits for gathering)
+      if (!sdp.includes("ice-ufrag") || !sdp.includes("ice-pwd")) {
+        console.warn(`[RTCClient] WARNING: Offer SDP missing ICE credentials!`);
+        console.warn(`[RTCClient] Offer SDP preview: ${sdp.substring(0, 300)}...`);
+      } else {
+        console.log(`[RTCClient] Offer SDP has ICE credentials ✓`);
+      }
+      
       // Set remote description (EdgeGate's offer)
       await pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp }));
       console.log(`[RTCClient] Set remote description (offer), ICE gathering state: ${pc.iceGatheringState}`);
       
       // Create answer (contains our tracks)
+      // The browser should automatically add ICE credentials to the answer
       const answer = await pc.createAnswer();
-      console.log(`[RTCClient] Created answer, ICE gathering state: ${pc.iceGatheringState}`);
+      console.log(`[RTCClient] Created answer, checking for ICE credentials...`);
+      
+      // Check if answer already has credentials (sometimes they're added during createAnswer)
+      if (!answer.sdp.includes("ice-ufrag") || !answer.sdp.includes("ice-pwd")) {
+        console.warn(`[RTCClient] Answer SDP missing credentials after createAnswer, will wait for setLocalDescription...`);
+      } else {
+        console.log(`[RTCClient] Answer SDP already has ICE credentials ✓`);
+      }
       
       // Set local description - this should trigger ICE gathering and add credentials
       await pc.setLocalDescription(answer);
       console.log(`[RTCClient] Set local description (answer), ICE gathering state: ${pc.iceGatheringState}`);
+      
+      // Immediately check if credentials were added
+      const immediateSDP = pc.localDescription?.sdp || "";
+      if (immediateSDP.includes("ice-ufrag") && immediateSDP.includes("ice-pwd")) {
+        console.log(`[RTCClient] SDP has ICE credentials immediately after setLocalDescription ✓`);
+      } else {
+        console.warn(`[RTCClient] SDP still missing credentials after setLocalDescription, will wait...`);
+      }
       
       // Check if SDP has ICE credentials (ice-ufrag/ice-pwd)
       const checkSDPHasCredentials = (sdp: string): boolean => {
