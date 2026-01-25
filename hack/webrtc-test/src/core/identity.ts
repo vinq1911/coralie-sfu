@@ -24,13 +24,16 @@ export class Identity {
       ["sign", "verify"]
     );
 
-    const publicKeyJwk = await crypto.subtle.exportKey(
-      "jwk",
+    // Export public key as raw bytes
+    const publicKeyRaw = await crypto.subtle.exportKey(
+      "raw",
       keyPair.publicKey
     );
 
-    // Convert to base64 (simplified; real implementation would use proper encoding)
-    const publicKeyB64 = btoa(JSON.stringify(publicKeyJwk));
+    // Convert raw bytes to base64
+    // Ed25519 public keys are 32 bytes
+    const publicKeyArray = new Uint8Array(publicKeyRaw);
+    const publicKeyB64 = btoa(String.fromCharCode(...publicKeyArray));
 
     return new Identity(keyPair.privateKey, publicKeyB64);
   }
