@@ -250,34 +250,78 @@ export class RTCClient {
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       
-      // Wait for ICE gathering to complete before sending answer
-      // This ensures the answer SDP includes ICE credentials (ice-ufrag/ice-pwd)
+      // Wait for ICE gathering to complete or at least start
+      // ICE credentials (ice-ufrag/ice-pwd) are added when local description is set,
+      // but we want to wait for gathering to complete to include all candidates in the SDP
+      console.log(`[RTCClient] Waiting for ICE gathering (current state: ${pc.iceGatheringState})`);
+      
+      // Check if SDP has ICE credentials (ice-ufrag/ice-pwd)
+      const checkSDPHasCredentials = (sdp: string): boolean => {
+        return sdp.includes("ice-ufrag") && sdp.includes("ice-pwd");
+      };
+      
       await new Promise<void>((resolve) => {
-        if (pc.iceGatheringState === "complete") {
+        // Check if SDP already has credentials
+        const currentSDP = pc.localDescription?.sdp || "";
+        if (checkSDPHasCredentials(currentSDP) && pc.iceGatheringState !== "new") {
+          console.log(`[RTCClient] SDP has ICE credentials, ICE gathering state: ${pc.iceGatheringState}`);
           resolve();
           return;
         }
         
+        let resolved = false;
         const checkState = () => {
-          if (pc.iceGatheringState === "complete") {
+          const sdp = pc.localDescription?.sdp || "";
+          console.log(`[RTCClient] ICE gathering state changed to: ${pc.iceGatheringState}, SDP has credentials: ${checkSDPHasCredentials(sdp)}`);
+          
+          // Resolve if gathering is complete OR if we have credentials and gathering has started
+          if ((pc.iceGatheringState === "complete" || 
+               (checkSDPHasCredentials(sdp) && pc.iceGatheringState === "gathering")) && !resolved) {
+            resolved = true;
             pc.removeEventListener("icegatheringstatechange", checkState);
             resolve();
           }
         };
+        
+        // Add listener
         pc.addEventListener("icegatheringstatechange", checkState);
         
-        // Timeout after 5 seconds to avoid waiting forever
-        setTimeout(() => {
+        // Check again after adding listener
+        const sdp = pc.localDescription?.sdp || "";
+        if ((checkSDPHasCredentials(sdp) && pc.iceGatheringState !== "new") && !resolved) {
+          resolved = true;
           pc.removeEventListener("icegatheringstatechange", checkState);
-          console.warn("[RTCClient] ICE gathering timeout, sending answer anyway");
           resolve();
-        }, 5000);
+          return;
+        }
+        
+        // Timeout after 3 seconds - if SDP has credentials, we can send it
+        // Even if gathering isn't complete, the credentials are what matter for the answer
+        setTimeout(() => {
+          if (!resolved) {
+            resolved = true;
+            pc.removeEventListener("icegatheringstatechange", checkState);
+            const finalSDP = pc.localDescription?.sdp || "";
+            if (checkSDPHasCredentials(finalSDP)) {
+              console.log(`[RTCClient] ICE gathering timeout but SDP has credentials, sending answer (state: ${pc.iceGatheringState})`);
+            } else {
+              console.warn(`[RTCClient] ICE gathering timeout and SDP missing credentials (state: ${pc.iceGatheringState}), sending anyway`);
+            }
+            resolve();
+          }
+        }, 3000);
       });
       
       // Get the updated SDP with ICE credentials
       const finalAnswer = pc.localDescription;
       if (!finalAnswer) {
         throw new Error("Local description not set");
+      }
+      
+      // Verify SDP has ICE credentials
+      if (!finalAnswer.sdp.includes("ice-ufrag") || !finalAnswer.sdp.includes("ice-pwd")) {
+        console.error(`[RTCClient] WARNING: Answer SDP missing ICE credentials!`);
+        console.error(`[RTCClient] SDP preview: ${finalAnswer.sdp.substring(0, 200)}...`);
       }
       
       console.log(`[RTCClient] Sending answer to EdgeGate with our tracks (ICE gathering: ${pc.iceGatheringState})`);
@@ -312,16 +356,22 @@ export class RTCClient {
     }
 
     try {
-      // Create RTCIceCandidate - if sdpMid and sdpMLineIndex are null/empty,
-      // the browser will try to infer them from the candidate string
+      // Create RTCIceCandidate - the browser requires at least one of sdpMid or sdpMLineIndex
+      // If both are missing, we can't add the candidate
+      if ((!sdpMid || sdpMid === "") && (sdpMLineIndex === null || sdpMLineIndex === undefined)) {
+        console.warn(`[RTCClient] ICE candidate missing both sdpMid and sdpMLineIndex, skipping: ${candidate.substring(0, 50)}...`);
+        return; // Can't add candidate without m-line info
+      }
+      
       const iceCandidateInit: RTCIceCandidateInit = {
         candidate: candidate,
       };
       
-      // Only include sdpMid and sdpMLineIndex if they're provided
-      if (sdpMid) {
+      // Only include sdpMid if it's provided and not empty
+      if (sdpMid && sdpMid !== "") {
         iceCandidateInit.sdpMid = sdpMid;
       }
+      // Only include sdpMLineIndex if it's provided
       if (sdpMLineIndex !== null && sdpMLineIndex !== undefined) {
         iceCandidateInit.sdpMLineIndex = sdpMLineIndex;
       }
