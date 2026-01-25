@@ -52,6 +52,15 @@ async function connect() {
         const disconnectBtn = document.getElementById("disconnectBtn") as HTMLButtonElement;
         if (connectBtn) connectBtn.disabled = false;
         if (disconnectBtn) disconnectBtn.disabled = true;
+        // Clear remote participants
+        const participantsDiv = document.getElementById("participants");
+        if (participantsDiv) {
+          participantsDiv.innerHTML = "";
+        }
+      },
+      onRemoteTrack: (participantId, track) => {
+        console.log(`[main] Received remote track from ${participantId.substring(0, 8)}...: ${track.kind}`);
+        renderRemoteTrack(participantId, track);
       },
       onError: (err) => {
         showStatus(`Error: ${err.message}`, true);
@@ -97,6 +106,65 @@ async function disconnect() {
 // Track audio/video enabled state
 let audioEnabled = true;
 let videoEnabled = true;
+
+// Track remote participants
+const remoteStreams: Map<string, MediaStream> = new Map();
+
+/**
+ * Render a remote track from a participant.
+ */
+function renderRemoteTrack(participantId: string, track: MediaStreamTrack): void {
+  const participantsDiv = document.getElementById("participants");
+  if (!participantsDiv) return;
+
+  // Get or create stream for this participant
+  let stream = remoteStreams.get(participantId);
+  if (!stream) {
+    stream = new MediaStream();
+    remoteStreams.set(participantId, stream);
+  }
+
+  // Add track to stream
+  stream.addTrack(track);
+
+  // Find or create video element for this participant
+  let videoEl = document.getElementById(`remote-${participantId}`) as HTMLVideoElement;
+  if (!videoEl) {
+    videoEl = document.createElement("video");
+    videoEl.id = `remote-${participantId}`;
+    videoEl.autoplay = true;
+    videoEl.playsInline = true;
+    videoEl.style.width = "100%";
+    videoEl.style.maxHeight = "300px";
+    videoEl.style.background = "#000";
+    videoEl.style.borderRadius = "4px";
+    videoEl.style.marginTop = "10px";
+
+    const label = document.createElement("div");
+    label.textContent = `Participant ${participantId.substring(0, 8)}...`;
+    label.style.fontSize = "12px";
+    label.style.marginBottom = "5px";
+    label.style.color = "#666";
+
+    const container = document.createElement("div");
+    container.appendChild(label);
+    container.appendChild(videoEl);
+    participantsDiv.appendChild(container);
+  }
+
+  // Update video source
+  videoEl.srcObject = stream;
+
+  // Handle track ended
+  track.onended = () => {
+    console.log(`[main] Remote track ended from ${participantId.substring(0, 8)}...`);
+    stream.removeTrack(track);
+    if (stream.getTracks().length === 0) {
+      remoteStreams.delete(participantId);
+      videoEl.remove();
+    }
+  };
+}
 
 function toggleAudio() {
   if (!client) return;
