@@ -275,7 +275,9 @@ export class RTCClient {
       if (!localDesc.sdp.includes("ice-ufrag") || !localDesc.sdp.includes("ice-pwd")) {
         // This should never happen according to spec, but let's check the answer SDP too
         console.error(`[RTCClient] ERROR: Answer SDP missing ICE credentials after setLocalDescription()`);
-        console.error(`[RTCClient] Answer SDP from createAnswer():`, answer.sdp.substring(0, 200));
+        if (answer.sdp) {
+          console.error(`[RTCClient] Answer SDP from createAnswer():`, answer.sdp.substring(0, 200));
+        }
         console.error(`[RTCClient] Local description SDP:`, localDesc.sdp.substring(0, 200));
         console.error(`[RTCClient] ICE gathering state: ${pc.iceGatheringState}`);
         console.error(`[RTCClient] Signaling state: ${pc.signalingState}`);
