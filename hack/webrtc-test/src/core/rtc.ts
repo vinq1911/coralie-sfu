@@ -142,7 +142,8 @@ export class RTCClient {
         break;
 
       case "ice":
-        // Handle ICE candidate from EdgeGate
+      case "ice_candidate":
+        // Handle ICE candidate from EdgeGate (support both "ice" and "ice_candidate" for compatibility)
         console.log(`[RTCClient] Received ICE candidate from EdgeGate`);
         const pcKey = "edgegate";
         const pc = this.peerConnections.get(pcKey);
@@ -178,6 +179,7 @@ export class RTCClient {
   /**
    * Handle incoming offer from EdgeGate - create answer with our tracks.
    * In SFU model, EdgeGate creates offers to request our tracks.
+   * Supports renegotiation: EdgeGate may send multiple offers over time.
    */
   private async handleOfferFromEdgeGate(_edgeGateId: string, sdp: string): Promise<void> {
     if (!this.mediaStream || !this.localParticipantId) {
@@ -219,7 +221,7 @@ export class RTCClient {
       pc.onicecandidate = (event) => {
         if (event.candidate) {
           this.send({
-            type: "ice",
+            type: "ice_candidate",
             data: {
               from: this.localParticipantId,
               candidate: event.candidate.candidate,
@@ -245,13 +247,42 @@ export class RTCClient {
         await this.handleICECandidate(pcKey, pendingCandidate.candidate, pendingCandidate.sdpMid, pendingCandidate.sdpMLineIndex);
       }
       this.pendingICECandidates = []; // Clear buffer
+    } else {
+      // PeerConnection already exists - this is a renegotiation offer
+      console.log(`[RTCClient] Handling renegotiation offer (PC already exists, signaling state: ${pc.signalingState})`);
     }
 
     try {
+      // Offer sanity check: verify offer has required m-lines and ICE credentials
+      const hasAudio = sdp.includes("m=audio");
+      const hasVideo = sdp.includes("m=video");
+      const hasIceUfrag = sdp.includes("a=ice-ufrag");
+      const hasIcePwd = sdp.includes("a=ice-pwd");
+      
+      console.log(`[RTCClient] Offer sanity check:`, {
+        hasAudio,
+        hasVideo,
+        hasIceUfrag,
+        hasIcePwd,
+      });
+      
+      if (!hasAudio && !hasVideo) {
+        console.error(`[RTCClient] ERROR: Offer missing both m=audio and m=video!`);
+        console.error(`[RTCClient] Offer SDP (first 60 lines):`);
+        const lines = sdp.split("\n").slice(0, 60);
+        console.error(lines.join("\n"));
+        throw new Error("Offer SDP missing m-lines");
+      }
+      
+      if (!hasIceUfrag || !hasIcePwd) {
+        console.warn(`[RTCClient] WARNING: Offer missing ICE credentials (ufrag: ${hasIceUfrag}, pwd: ${hasIcePwd})`);
+      }
+      
       // Step 1: Set remote description (EdgeGate's offer)
       // According to WebRTC spec, this must be done before creating answer
+      // Note: This may be a renegotiation offer, so we handle it the same way
       await pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp }));
-      console.log(`[RTCClient] Set remote description (offer)`);
+      console.log(`[RTCClient] Set remote description (offer) - may be renegotiation`);
       
       // Step 2: Create answer
       // The browser will generate an answer SDP, but it won't have ICE credentials yet
