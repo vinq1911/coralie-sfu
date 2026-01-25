@@ -354,7 +354,7 @@ export class RTCClient {
       });
       
       // Get the updated SDP with ICE credentials
-      const finalAnswer = pc.localDescription;
+      let finalAnswer = pc.localDescription;
       if (!finalAnswer) {
         throw new Error("Local description not set");
       }
@@ -364,7 +364,30 @@ export class RTCClient {
         console.error(`[RTCClient] ERROR: Answer SDP missing ICE credentials after wait!`);
         console.error(`[RTCClient] SDP preview: ${finalAnswer.sdp.substring(0, 300)}...`);
         console.error(`[RTCClient] Full SDP length: ${finalAnswer.sdp.length}`);
-        // Still send it - the server might be able to handle it, or we'll get a clear error
+        console.error(`[RTCClient] ICE gathering state: ${pc.iceGatheringState}`);
+        console.error(`[RTCClient] Connection state: ${pc.connectionState}`);
+        console.error(`[RTCClient] Signaling state: ${pc.signalingState}`);
+        
+        // Try to force ICE gathering by creating a new answer
+        // This is a workaround for browsers that don't add credentials immediately
+        console.warn(`[RTCClient] Attempting workaround: creating new answer...`);
+        try {
+          const newAnswer = await pc.createAnswer();
+          await pc.setLocalDescription(newAnswer);
+          
+          // Wait a bit for credentials to be added
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          const updatedAnswer = pc.localDescription;
+          if (updatedAnswer && (updatedAnswer.sdp.includes("ice-ufrag") && updatedAnswer.sdp.includes("ice-pwd"))) {
+            console.log(`[RTCClient] Workaround succeeded: new answer has credentials ✓`);
+            finalAnswer = updatedAnswer;
+          } else {
+            console.error(`[RTCClient] Workaround failed: still missing credentials`);
+          }
+        } catch (err) {
+          console.error(`[RTCClient] Workaround failed with error:`, err);
+        }
       } else {
         console.log(`[RTCClient] Answer SDP has ICE credentials ✓`);
       }
