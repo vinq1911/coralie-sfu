@@ -248,6 +248,11 @@ webrtc-test-install: ## Install dependencies for WebRTC test client
 		echo "Error: $(HACK_WEBRTC_DIR) not found"; \
 		exit 1; \
 	fi
+	@if [ ! -f "$(HACK_WEBRTC_DIR)/package.json" ]; then \
+		echo "Error: $(HACK_WEBRTC_DIR)/package.json not found"; \
+		echo "The WebRTC test client needs to be initialized with package.json"; \
+		exit 1; \
+	fi
 	@echo "Installing WebRTC test client dependencies..."
 	@if command -v pnpm >/dev/null 2>&1; then \
 		cd $(HACK_WEBRTC_DIR) && pnpm install; \
@@ -259,6 +264,11 @@ webrtc-test-install: ## Install dependencies for WebRTC test client
 webrtc-test-dev: ## Run WebRTC test client dev server (port: HACK_WEBRTC_PORT, default 5173)
 	@if [ ! -d "$(HACK_WEBRTC_DIR)" ]; then \
 		echo "Error: $(HACK_WEBRTC_DIR) not found"; \
+		exit 1; \
+	fi
+	@if [ ! -f "$(HACK_WEBRTC_DIR)/package.json" ]; then \
+		echo "Error: $(HACK_WEBRTC_DIR)/package.json not found"; \
+		echo "The WebRTC test client needs to be initialized with package.json"; \
 		exit 1; \
 	fi
 	@echo "Starting WebRTC test client dev server on port $(HACK_WEBRTC_PORT)..."
@@ -274,6 +284,11 @@ webrtc-test-build: ## Build WebRTC test client production bundle
 		echo "Error: $(HACK_WEBRTC_DIR) not found"; \
 		exit 1; \
 	fi
+	@if [ ! -f "$(HACK_WEBRTC_DIR)/package.json" ]; then \
+		echo "Error: $(HACK_WEBRTC_DIR)/package.json not found"; \
+		echo "The WebRTC test client needs to be initialized with package.json"; \
+		exit 1; \
+	fi
 	@echo "Building WebRTC test client..."
 	@if command -v pnpm >/dev/null 2>&1; then \
 		cd $(HACK_WEBRTC_DIR) && pnpm build; \
@@ -285,6 +300,11 @@ webrtc-test-build: ## Build WebRTC test client production bundle
 webrtc-test-preview: ## Preview WebRTC test client production bundle (port: HACK_WEBRTC_PORT, default 5173)
 	@if [ ! -d "$(HACK_WEBRTC_DIR)" ]; then \
 		echo "Error: $(HACK_WEBRTC_DIR) not found"; \
+		exit 1; \
+	fi
+	@if [ ! -f "$(HACK_WEBRTC_DIR)/package.json" ]; then \
+		echo "Error: $(HACK_WEBRTC_DIR)/package.json not found"; \
+		echo "The WebRTC test client needs to be initialized with package.json"; \
 		exit 1; \
 	fi
 	@echo "Previewing WebRTC test client on port $(HACK_WEBRTC_PORT)..."
