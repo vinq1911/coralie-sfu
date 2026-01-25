@@ -104,17 +104,10 @@ export class RTCClient {
           console.log(`[RTCClient] Local participant ID: ${this.localParticipantId.substring(0, 8)}...`);
         }
         
-        // Join confirmed; create PeerConnection and send offer to each existing participant
-        // Only create offer if we are the initiator (lexicographically smaller ID)
+        // Join confirmed; wait for offer from EdgeGate (SFU model: EdgeGate creates offers)
+        console.log(`[RTCClient] Waiting for offer from EdgeGate...`);
         if (msg.data?.existing_participants) {
-          for (const participant of msg.data.existing_participants) {
-            if (this.shouldCreateOffer(participant.participant_id)) {
-              console.log(`[RTCClient] Creating offer for existing participant: ${participant.participant_id.substring(0, 8)}...`);
-              await this.createOfferForParticipant(participant.participant_id);
-            } else {
-              console.log(`[RTCClient] Waiting for offer from existing participant: ${participant.participant_id.substring(0, 8)}...`);
-            }
-          }
+          console.log(`[RTCClient] Room has ${msg.data.existing_participants.length} existing participant(s)`);
         }
         break;
 
@@ -123,13 +116,8 @@ export class RTCClient {
           msg.data?.participant_id,
           msg.data?.display_name
         );
-        // Only create offer if we are the initiator (lexicographically smaller ID)
-        if (this.shouldCreateOffer(msg.data?.participant_id)) {
-          console.log(`[RTCClient] Creating offer for new participant: ${msg.data?.participant_id.substring(0, 8)}...`);
-          await this.createOfferForParticipant(msg.data?.participant_id);
-        } else {
-          console.log(`[RTCClient] Waiting for offer from new participant: ${msg.data?.participant_id.substring(0, 8)}...`);
-        }
+        // In SFU model, EdgeGate will handle forwarding tracks from new participants
+        console.log(`[RTCClient] New participant joined: ${msg.data?.participant_id.substring(0, 8)}... (EdgeGate will forward their tracks)`);
         break;
 
       case "participant-left":
@@ -138,21 +126,22 @@ export class RTCClient {
         break;
 
       case "offer":
-        // Handle offer from peer - create answer
-        console.log(`[RTCClient] Received offer from ${msg.data?.from?.substring(0, 8)}...`);
-        await this.handleOffer(msg.data?.from, msg.data?.sdp);
+        // Handle offer from EdgeGate (SFU model: EdgeGate is always the offerer)
+        const offerFrom = msg.data?.from || "edgegate";
+        console.log(`[RTCClient] Received offer from ${offerFrom}`);
+        await this.handleOfferFromEdgeGate(offerFrom, msg.data?.sdp);
         break;
 
       case "answer":
-        // Handle answer from peer - set remote description
-        console.log(`[RTCClient] Received answer from ${msg.data?.from?.substring(0, 8)}...`);
-        await this.handleAnswer(msg.data?.from, msg.data?.sdp);
+        // In SFU model, we don't receive answers from other participants
+        // (we only send answers to EdgeGate)
+        console.log(`[RTCClient] WARNING: Received answer message, but in SFU model we only send answers to EdgeGate`);
         break;
 
       case "ice":
-        // Handle ICE candidate
-        console.log(`[RTCClient] Received ICE candidate from ${msg.data?.from?.substring(0, 8)}...`);
-        await this.handleICECandidate(msg.data?.from, msg.data?.candidate, msg.data?.sdp_mid, msg.data?.sdp_mline_index);
+        // Handle ICE candidate from EdgeGate
+        console.log(`[RTCClient] Received ICE candidate from EdgeGate`);
+        await this.handleICECandidate("edgegate", msg.data?.candidate, msg.data?.sdp_mid, msg.data?.sdp_mline_index);
         break;
 
       case "redirect":
@@ -170,124 +159,21 @@ export class RTCClient {
   }
 
   /**
-   * Determine if we should create an offer (initiator) or wait for an offer (responder).
-   * Uses lexicographic comparison: participant with smaller ID is the initiator.
+   * Handle incoming offer from EdgeGate - create answer with our tracks.
+   * In SFU model, EdgeGate creates offers to request our tracks.
    */
-  private shouldCreateOffer(participantId: string): boolean {
-    if (!this.localParticipantId) {
-      return false;
-    }
-    // If we already have a PeerConnection for this participant, don't create another offer
-    if (this.peerConnections.has(participantId)) {
-      return false;
-    }
-    // Participant with lexicographically smaller ID creates the offer
-    return this.localParticipantId < participantId;
-  }
-
-  /**
-   * Create a PeerConnection for a participant and send an offer.
-   */
-  private async createOfferForParticipant(participantId: string): Promise<void> {
-    if (!this.mediaStream || !this.localParticipantId) {
-      console.error("[RTCClient] Cannot create offer: missing media stream or participant ID");
-      return;
-    }
-
-    // Don't create offer if PeerConnection already exists (we're the responder)
-    if (this.peerConnections.has(participantId)) {
-      console.log(`[RTCClient] PeerConnection already exists for ${participantId.substring(0, 8)}..., skipping offer creation`);
-      return;
-    }
-
-    // Create PeerConnection
-    const pc = new RTCPeerConnection({
-      iceServers: this.iceServers.map(s => ({
-        urls: s.urls,
-        username: s.username,
-        credential: s.credential,
-      })),
-    });
-
-    // Add local tracks
-    this.mediaStream.getTracks().forEach(track => {
-      pc.addTrack(track, this.mediaStream!);
-      console.log(`[RTCClient] Added local track: ${track.kind} (${track.id})`);
-    });
-
-    // Handle remote tracks
-    pc.ontrack = (event) => {
-      console.log(`[RTCClient] Received remote track from ${participantId.substring(0, 8)}...: ${event.track.kind}`);
-      this.events.onRemoteTrack?.(participantId, event.track);
-    };
-
-    // Handle ICE candidates
-    pc.onicecandidate = (event) => {
-      if (event.candidate) {
-        console.log(`[RTCClient] Sending ICE candidate to ${participantId.substring(0, 8)}...`);
-        this.send({
-          type: "ice",
-          data: {
-            from: this.localParticipantId,
-            candidate: event.candidate.candidate,
-            sdp_mid: event.candidate.sdpMid,
-            sdp_mline_index: event.candidate.sdpMLineIndex,
-          },
-        });
-      }
-    };
-
-    // Handle connection state changes
-    pc.onconnectionstatechange = () => {
-      console.log(`[RTCClient] Connection state with ${participantId.substring(0, 8)}...: ${pc.connectionState}`);
-    };
-
-    // Store PeerConnection
-    this.peerConnections.set(participantId, pc);
-
-    // Create and send offer
-    try {
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      
-      console.log(`[RTCClient] Sending offer to ${participantId.substring(0, 8)}...`);
-      this.send({
-        type: "offer",
-        data: {
-          from: this.localParticipantId,
-          sdp: offer.sdp,
-        },
-      });
-    } catch (err) {
-      console.error(`[RTCClient] Failed to create offer:`, err);
-      this.events.onError?.(new Error(`Failed to create offer: ${err}`));
-    }
-  }
-
-  /**
-   * Handle incoming offer - create answer.
-   */
-  private async handleOffer(fromParticipantId: string, sdp: string): Promise<void> {
+  private async handleOfferFromEdgeGate(edgeGateId: string, sdp: string): Promise<void> {
     if (!this.mediaStream || !this.localParticipantId) {
       console.error("[RTCClient] Cannot handle offer: missing media stream or participant ID");
       return;
     }
 
-    // Get or create PeerConnection
-    let pc = this.peerConnections.get(fromParticipantId);
-    
-    // Safety check: if we already have a PeerConnection, we shouldn't be receiving an offer
-    // (we should be receiving an answer instead). This can happen in race conditions.
-    if (pc && pc.signalingState !== "stable") {
-      console.warn(`[RTCClient] Received offer from ${fromParticipantId.substring(0, 8)}... but PeerConnection is in ${pc.signalingState} state. This shouldn't happen with deterministic offer rule.`);
-      // Close the existing connection and create a new one
-      pc.close();
-      this.peerConnections.delete(fromParticipantId);
-      pc = null;
-    }
+    // Get or create PeerConnection for EdgeGate
+    const pcKey = "edgegate"; // Use consistent key for EdgeGate connection
+    let pc = this.peerConnections.get(pcKey);
     
     if (!pc) {
-      // Create new PeerConnection
+      // Create new PeerConnection for EdgeGate
       pc = new RTCPeerConnection({
         iceServers: this.iceServers.map(s => ({
           urls: s.urls,
@@ -296,15 +182,20 @@ export class RTCClient {
         })),
       });
 
-      // Add local tracks
+      // Add local tracks (these will be sent to EdgeGate)
       this.mediaStream.getTracks().forEach(track => {
         pc!.addTrack(track, this.mediaStream!);
+        console.log(`[RTCClient] Added local track to EdgeGate: ${track.kind} (${track.id})`);
       });
 
-      // Handle remote tracks
+      // Handle remote tracks from EdgeGate (tracks from other participants)
       pc.ontrack = (event) => {
-        console.log(`[RTCClient] Received remote track from ${fromParticipantId.substring(0, 8)}...: ${event.track.kind}`);
-        this.events.onRemoteTrack?.(fromParticipantId, event.track);
+        // In SFU model, EdgeGate forwards tracks from other participants
+        // We need to identify which participant the track is from
+        // For now, we'll use a generic identifier - this will be improved when EdgeGate sends participant info
+        const participantId = "remote"; // TODO: Extract actual participant ID from track metadata
+        console.log(`[RTCClient] Received remote track from EdgeGate: ${event.track.kind}`);
+        this.events.onRemoteTrack?.(participantId, event.track);
       };
 
       // Handle ICE candidates
@@ -322,50 +213,37 @@ export class RTCClient {
         }
       };
 
-      this.peerConnections.set(fromParticipantId, pc);
+      // Handle connection state changes
+      pc.onconnectionstatechange = () => {
+        console.log(`[RTCClient] Connection state with EdgeGate: ${pc.connectionState}`);
+      };
+
+      this.peerConnections.set(pcKey, pc);
     }
 
     try {
-      // Set remote description
+      // Set remote description (EdgeGate's offer)
       await pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp }));
       
-      // Create and send answer
+      // Create and send answer (contains our tracks)
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       
-      console.log(`[RTCClient] Sending answer to ${fromParticipantId.substring(0, 8)}...`);
+      console.log(`[RTCClient] Sending answer to EdgeGate with our tracks`);
       this.send({
         type: "answer",
         data: {
           from: this.localParticipantId,
-          to: fromParticipantId,
+          to: "edgegate",
           sdp: answer.sdp,
         },
       });
     } catch (err) {
-      console.error(`[RTCClient] Failed to handle offer:`, err);
+      console.error(`[RTCClient] Failed to handle offer from EdgeGate:`, err);
       this.events.onError?.(new Error(`Failed to handle offer: ${err}`));
     }
   }
 
-  /**
-   * Handle incoming answer - set remote description.
-   */
-  private async handleAnswer(fromParticipantId: string, sdp: string): Promise<void> {
-    const pc = this.peerConnections.get(fromParticipantId);
-    if (!pc) {
-      console.error(`[RTCClient] No PeerConnection found for participant ${fromParticipantId.substring(0, 8)}...`);
-      return;
-    }
-
-    try {
-      await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp }));
-      console.log(`[RTCClient] Set remote description (answer) from ${fromParticipantId.substring(0, 8)}...`);
-    } catch (err) {
-      console.error(`[RTCClient] Failed to set remote description:`, err);
-      this.events.onError?.(new Error(`Failed to set remote description: ${err}`));
-    }
-  }
 
   /**
    * Handle incoming ICE candidate.
