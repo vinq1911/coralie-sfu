@@ -261,11 +261,21 @@ export class RTCClient {
     }
 
     try {
-      await pc.addIceCandidate(new RTCIceCandidate({
+      // Create RTCIceCandidate - if sdpMid and sdpMLineIndex are null/empty,
+      // the browser will try to infer them from the candidate string
+      const iceCandidateInit: RTCIceCandidateInit = {
         candidate: candidate,
-        sdpMid: sdpMid || undefined,
-        sdpMLineIndex: sdpMLineIndex || undefined,
-      }));
+      };
+      
+      // Only include sdpMid and sdpMLineIndex if they're provided
+      if (sdpMid) {
+        iceCandidateInit.sdpMid = sdpMid;
+      }
+      if (sdpMLineIndex !== null && sdpMLineIndex !== undefined) {
+        iceCandidateInit.sdpMLineIndex = sdpMLineIndex;
+      }
+      
+      await pc.addIceCandidate(iceCandidateInit);
       console.log(`[RTCClient] Added ICE candidate from ${fromParticipantId.substring(0, 8)}...`);
     } catch (err) {
       console.error(`[RTCClient] Failed to add ICE candidate:`, err);
