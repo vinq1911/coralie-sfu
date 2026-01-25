@@ -30,7 +30,11 @@ async function connect() {
 
     // Generate identity if not already done
     if (!identity) {
+      console.log("[main] Generating identity...");
       identity = await Identity.generate();
+      console.log("[main] Identity generated");
+    } else {
+      console.log("[main] Reusing existing identity");
     }
 
     // Create session

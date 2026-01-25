@@ -53,26 +53,41 @@ export class EdgeGateRTCSession {
     mediaConstraints?: MediaStreamConstraints
   ): Promise<void> {
     try {
+      console.log("[EdgeGateRTCSession] Starting connection to room:", roomId);
+      
       // Step 1: Get nonce
+      console.log("[EdgeGateRTCSession] Step 1: Requesting nonce...");
       const nonce = await this.tokenClient.getNonce();
+      console.log("[EdgeGateRTCSession] Step 1: Got nonce:", nonce.substring(0, 16) + "...");
 
       // Step 2: Sign challenge
+      console.log("[EdgeGateRTCSession] Step 2: Signing room ID...");
       const signature = await this.identity.sign(roomId);
       const timestamp = Date.now();
+      console.log("[EdgeGateRTCSession] Step 2: Signature created, timestamp:", timestamp);
 
       // Step 3: Get token
+      console.log("[EdgeGateRTCSession] Step 3: Requesting token...");
+      const publicKeyB64 = this.identity.getPublicKeyB64();
+      console.log("[EdgeGateRTCSession] Step 3: Public key (first 20 chars):", publicKeyB64.substring(0, 20) + "...");
+      
       const tokenResponse = await this.tokenClient.getToken({
         room_id: roomId,
         display_name: displayName,
-        public_key: this.identity.getPublicKeyB64(),
+        public_key: publicKeyB64,
         signature: signature,
         timestamp: timestamp,
       });
+      console.log("[EdgeGateRTCSession] Step 3: Token received, ws_url:", tokenResponse.ws_url);
+      console.log("[EdgeGateRTCSession] Step 3: ICE servers:", tokenResponse.iceServers.length, "servers");
 
       // Step 4: Get media (audio/video)
+      console.log("[EdgeGateRTCSession] Step 4: Requesting media stream...");
       const mediaStream = await this.mediaClient.getMediaStream(mediaConstraints);
+      console.log("[EdgeGateRTCSession] Step 4: Media stream obtained, tracks:", mediaStream.getTracks().length);
 
       // Step 5: Connect to WebSocket
+      console.log("[EdgeGateRTCSession] Step 5: Connecting to WebSocket:", tokenResponse.ws_url);
       await this.rtcClient.connect(
         tokenResponse.ws_url,
         tokenResponse.iceServers,
@@ -82,19 +97,25 @@ export class EdgeGateRTCSession {
           onParticipantJoined: this.events.onParticipantJoined,
           onParticipantLeft: this.events.onParticipantLeft,
           onRedirect: async (newWsUrl: string) => {
-            console.log(`Redirect to ${newWsUrl}`);
+            console.log("[EdgeGateRTCSession] Redirect to:", newWsUrl);
             await this.disconnect();
             // Reconnect with token and new URL (client app decides)
             this.events.onRedirect?.(newWsUrl);
           },
-          onError: (err) => this.events.onError?.(err),
+          onError: (err) => {
+            console.error("[EdgeGateRTCSession] RTC error:", err);
+            this.events.onError?.(err);
+          },
         }
       );
 
+      console.log("[EdgeGateRTCSession] Connection established successfully");
       this.connected = true;
       this.events.onConnected?.();
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
+      console.error("[EdgeGateRTCSession] Connection failed:", error);
+      console.error("[EdgeGateRTCSession] Error stack:", error.stack);
       this.events.onError?.(error);
       throw error;
     }
