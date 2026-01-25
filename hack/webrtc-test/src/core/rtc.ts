@@ -50,9 +50,20 @@ export class RTCClient {
       this.ws.onmessage = async (event) => {
         try {
           const msg = JSON.parse(event.data);
+          console.log("[RTCClient] Received message:", msg.type, msg.data);
+          
+          // Handle error messages immediately
+          if (msg.type === "error") {
+            const errorData = msg.data as { code?: number; message?: string };
+            const errorMsg = errorData?.message || "Unknown error";
+            console.error("[RTCClient] Server error:", errorMsg, "code:", errorData?.code);
+            this.events.onError?.(new Error(`Server error: ${errorMsg}`));
+            return;
+          }
+          
           await this.handleMessage(msg, iceServers, mediaStream);
         } catch (err) {
-          console.error("Message handling error:", err);
+          console.error("[RTCClient] Message handling error:", err);
           this.events.onError?.(new Error(`Message error: ${err}`));
         }
       };
