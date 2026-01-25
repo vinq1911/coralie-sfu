@@ -357,12 +357,43 @@ All components respect context cancellation:
 - HTTP server uses `Shutdown()` with timeout
 - All goroutines have clear exit paths
 
+## Event Broadcasting (MQTT Note)
+
+**MQTT can be used for broadcasting presence/events across instances, but MUST NOT be used as the sole correctness mechanism for ownership.**
+
+### Correctness Requirements
+
+- **Redis (or equivalent transactional store) is required** for lease/epoch correctness
+- Redis provides atomic operations (SET NX PX) that ensure exclusive ownership
+- MQTT is best-effort and does not provide transactional guarantees
+
+### MQTT Use Cases (Optional)
+
+MQTT can be used for:
+- Broadcasting presence updates (best-effort notifications)
+- Broadcasting room events (best-effort notifications)
+- Reducing load on Redis (by caching presence data)
+
+**Important**: MQTT notifications are best-effort. Correctness must always be verified via Redis:
+- Before accepting a lease, verify in Redis
+- Before renewing a lease, verify in Redis
+- Before moving a room, verify in Redis
+
+### WatchRoom Notifications
+
+The `WatchRoom` RPC provides best-effort notifications:
+- Can be implemented via polling (current implementation)
+- Can be enhanced with Redis Pub/Sub (optional)
+- Can be enhanced with MQTT (optional)
+- **Must not replace lease/epoch checks** - correctness depends on Redis
+
 ## Best Practices
 
 1. **Renew Leases**: Renew leases before expiration (recommended: renew at 50% of TTL)
-2. **Use WatchRoom**: Subscribe to room changes via `WatchRoom` for real-time updates
+2. **Use WatchRoom**: Subscribe to room changes via `WatchRoom` for real-time updates (best-effort)
 3. **Validate Epochs**: Always validate epochs when registering flows
 4. **Handle Transitions**: Gracefully handle epoch transitions (watch for epoch changes)
 5. **Cleanup Stale Flows**: Invalidate stale flows promptly on epoch change
 6. **Monitor Leases**: Monitor lease health and expiration
 7. **Respect Context**: All RPCs respect context cancellation for proper cleanup
+8. **Verify in Redis**: Always verify lease/epoch state in Redis, not just from notifications
