@@ -69,7 +69,7 @@ jobs:
           test -f reports/tmp/analysis.json
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: extractability-reports
           path: |
