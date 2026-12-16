@@ -9,10 +9,9 @@
     "preview": "vite preview"
   },
   "devDependencies": {
-    "typescript": "^5.2.2",
-    "vite": "^6.4.6"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
   },
-  "dependencies": {},
   "pnpm": {
     "overrides": {
       "rollup": "^4.59.0",
